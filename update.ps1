@@ -19,7 +19,7 @@ $Git = 'C:\Program Files\Git\cmd\git.exe'
 function Log([string]$Message) {
     $line = '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
     [System.IO.File]::AppendAllText($Log, $line + [Environment]::NewLine, $Utf8)
-    Write-Output $line
+    Write-Host $line
 }
 
 function Run([string]$Exe, [string]$Arguments) {
@@ -36,6 +36,7 @@ function Run([string]$Exe, [string]$Arguments) {
     $p = New-Object System.Diagnostics.Process
     $p.StartInfo = $psi
     [void]$p.Start()
+    $null = $p.Handle
     $outTask = $p.StandardOutput.ReadToEndAsync()
     $errTask = $p.StandardError.ReadToEndAsync()
     $p.WaitForExit()
@@ -49,8 +50,10 @@ function Run([string]$Exe, [string]$Arguments) {
         }
     }
     $code = $p.ExitCode
+    if ($null -eq $code) { $code = 1 }
+    Write-Output -NoEnumerate ([int]$code)
     $p.Dispose()
-    return $code
+    return
 }
 
 function RunGit([string]$Arguments, [bool]$Required = $true) {
