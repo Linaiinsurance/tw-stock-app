@@ -45,9 +45,9 @@ CATALOG = DEFAULT + EXTRA
 NAMES = dict(CATALOG)
 is_etf = lambda t: t.startswith("00")
 
-MONTHS = 16          # 抓 16 個月日 K，確保 1 年回測 + 60MA 暖身足夠
+MONTHS = 17          # 抓 17 個月日 K，確保 260 日 K 線 + 60MA 暖身足夠
 BT_DAYS = 240        # 回測交易日數
-KLINE_DAYS = 130     # data.json 只留近 130 日
+KLINE_DAYS = 260     # data.json 留近 260 日（約一年，前端 60/120/260 區間切換）
 sources = set()
 
 
@@ -112,7 +112,8 @@ def twse_history(ticker, today):
             o, h, l, c, v = num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[1])
             if None in (o, h, l, c, v):
                 continue  # 當日無成交
-            bars[roc(r[0])] = {"open": o, "high": h, "low": l, "close": c, "volume_lots": round(v / 1000)}
+            bars[roc(r[0])] = {"open": o, "high": h, "low": l, "close": c, "volume_lots": round(v / 1000),
+                               "_turnover": num(r[2])}  # 成交金額（元），僅內部使用，不寫入 kline
         m -= 1
         if m == 0:
             y, m = y - 1, 12
@@ -235,7 +236,10 @@ def institutional(dates):
                   "foreign_5d_lots": lots(sum(x[0] for x in days)),
                   "trust_5d_lots": lots(sum(x[1] for x in days)),
                   "dealer_5d_lots": lots(sum(x[2] for x in days)),
-                  "days_counted": len(days), "foreign_streak": streak([x[0] for x in days])}
+                  "days_counted": len(days), "foreign_streak": streak([x[0] for x in days]),
+                  "daily": [{"date": d, "foreign_lots": lots(x[0]), "trust_lots": lots(x[1]),
+                             "dealer_lots": lots(x[2]), "total_lots": lots(x[3])}
+                            for (d, _), x in zip(per_day, days)]}  # 新→舊
     return out
 
 
@@ -256,8 +260,11 @@ def valuation(date):
         return {}
     f = j["fields"]
     pi, yi = f.index("本益比"), f.index("殖利率(%)")
+    bi = f.index("股價淨值比") if "股價淨值比" in f else None
     sources.add("TWSE RWD BWIBBU_d")
-    return {r[0]: (num(r[pi]) or None, num(r[yi])) for r in j["data"]}  # 本益比 0 = 虧損無意義 → null
+    # 回傳 (本益比, 殖利率, 股價淨值比)；本益比／淨值比 0 = 無意義 → null
+    return {r[0]: (num(r[pi]) or None, num(r[yi]), (num(r[bi]) or None) if bi is not None else None)
+            for r in j["data"]}
 
 
 def ex_dividends(end):
@@ -357,12 +364,13 @@ def twse_market(date):
                     sectors.append(idx_item(r[0], close, chg))
         elif f[:2] == ["證券代號", "證券名稱"] and "收盤價" in f:
             ci, si, di, vi = f.index("收盤價"), f.index("漲跌(+/-)"), f.index("漲跌價差"), f.index("成交股數")
+            ti = f.index("成交金額") if "成交金額" in f else None
             for r in tb["data"]:
                 if VALID.match(r[0]):
                     c = num(r[ci])
                     sign = r[si]
                     chg = None if "X" in sign else signed(sign, num(r[di]))
-                    quotes.append((r[0], r[1].strip(), c, chg, num(r[vi])))
+                    quotes.append((r[0], r[1].strip(), c, chg, num(r[vi]), num(r[ti]) if ti is not None else None))
     sectors.sort(key=lambda x: x["change_pct"])
     market = {"date": date, "taiex": taiex, "tpex": None,
               "sectors_top": sectors[::-1][:3], "sectors_bottom": sectors[:3]}
@@ -392,40 +400,59 @@ def tpex_quotes(date):
         raise RuntimeError(f"TPEx 行情日期 {q.get('date')} ≠ {date}")
     pemap = {}
     if pe.get("date") == date.replace("-", "") and pe.get("tables"):
+        pf = [str(x).strip() for x in (pe["tables"][0].get("fields") or [])]
+        col = lambda name, default: next((i for i, x in enumerate(pf) if name in x), default)  # 找不到表頭才用預設欄位
+        pei, dpi, yi, bi = col("本益比", 2), col("每股股利", 3), col("殖利率", 5), col("淨值比", 6)
+        cell = lambda r, i: num(r[i]) if i is not None and i < len(r) else None
         for r in pe["tables"][0]["data"]:
-            pemap[r[0].strip()] = (num(r[2]) or None, num(r[3]), num(r[5]))
+            pemap[r[0].strip()] = (cell(r, pei) or None, cell(r, dpi), cell(r, yi), cell(r, bi) or None)
     sources.update({"TPEx RWD 上櫃收盤行情", "TPEx RWD 上櫃本益比"})
+    qf = [str(x).strip() for x in (q["tables"][0].get("fields") or [])]
+    qcol = lambda name, default: next((i for i, x in enumerate(qf) if x.startswith(name)), default)
+    ci, gi, vi, ti = qcol("收盤", 2), qcol("漲跌", 3), qcol("成交股數", 7), qcol("成交金額", 8)
     out = []
     for r in q["tables"][0]["data"]:
         t = r[0].strip()
         if VALID.match(t):
-            p, dps, y = pemap.get(t, (None, None, None))
-            out.append((t, r[1].strip(), num(r[2]), num(r[3]), num(r[7]), p, y, dps))
+            p, dps, y, pb = pemap.get(t, (None, None, None, None))
+            out.append((t, r[1].strip(), num(r[ci]), num(r[gi]), num(r[vi]), p, y, dps, pb,
+                        num(r[ti]) if ti < len(r) else None))
     return out
 
 
-def all_item(t, n, m, c, chg, vol_shares, pe, yld, div12, cnt):
+def turnover_b(turnover_ntd, close, vol_shares):
+    """成交值（億元，2 位小數）：優先用官方成交金額，缺值才以 收盤×成交股數 估算。"""
+    if turnover_ntd is not None:
+        return round(turnover_ntd / 1e8, 2)
+    if close is not None and vol_shares is not None:
+        return round(close * vol_shares / 1e8, 2)
+    return None
+
+
+def all_item(t, n, m, c, chg, vol_shares, pe, yld, div12, cnt, pb=None, turnover_ntd=None):
     pct = round(chg / (c - chg) * 100, 2) if c is not None and chg is not None and c != chg else None
     return {"t": t, "n": n, "m": m, "e": is_etf(t), "c": c, "chg": chg, "pct": pct,
             "vol": round(vol_shares / 1000) if vol_shares is not None else None,
-            "pe": pe, "yld": yld, "div12m": div12, "div_cnt": cnt}
+            "pe": pe, "yld": yld, "div12m": div12, "div_cnt": cnt,
+            "pb": pb, "val": turnover_b(turnover_ntd, c, vol_shares)}
 
 
 def build_all(data_date, twse_q, val, exdiv, tpex_q):
     items = []
-    for t, n, c, chg, vol in twse_q:
+    for t, n, c, chg, vol, tov in twse_q:
         if c is None:
             continue  # 當日無成交、無收盤價
         div12, cnt = trailing_div(exdiv.get(t, []), data_date)
-        pe, yld = val.get(t, (None, None))
+        pe, yld, pb = val.get(t, (None, None, None))
         if is_etf(t):
             pe, yld = None, (round(div12 / c * 100, 2) if div12 else None)
-        items.append(all_item(t, n, "TWSE", c, chg, vol, pe, yld, div12, cnt))
-    for t, n, c, chg, vol, pe, yld, dps in tpex_q:
+        items.append(all_item(t, n, "TWSE", c, chg, vol, pe, yld, div12, cnt, pb, tov))
+    for t, n, c, chg, vol, pe, yld, dps, pb, tov in tpex_q:
         if c is None:
             continue
         has = dps is not None and dps > 0
-        items.append(all_item(t, n, "TPEx", c, chg, vol, pe, yld, round(dps, 4) if has else None, 1 if has else 0))
+        items.append(all_item(t, n, "TPEx", c, chg, vol, pe, yld, round(dps, 4) if has else None, 1 if has else 0,
+                              pb, tov))
     return {"generated_at": dt.datetime.now(TZ).isoformat(timespec="seconds"), "data_date": data_date,
             "count": len(items), "items": items}
 
@@ -441,10 +468,10 @@ def write_json(path, obj):
 def build_stock(t, bars, val, inst, exdiv, data_date):
     dates = [b["date"] for b in bars]
     closes = [b["close"] for b in bars]
-    ma5, ma20, ma60 = sma(closes, 5), sma(closes, 20), sma(closes, 60)
+    ma5, ma10, ma20, ma60 = sma(closes, 5), sma(closes, 10), sma(closes, 20), sma(closes, 60)
     last, prev = bars[-1], bars[-2]
     close = last["close"]
-    pe, yld = val.get(t, (None, None))
+    pe, yld, pb = val.get(t, (None, None, None))
     if is_etf(t):
         pe = None
         year_ago = (dt.date.fromisoformat(data_date) - dt.timedelta(days=365)).isoformat()
@@ -457,7 +484,9 @@ def build_stock(t, bars, val, inst, exdiv, data_date):
         except Exception as e:
             print(f"  EPS {t} 失敗：{e}", file=sys.stderr)
             eps = None
-    kline = [dict(b, ma5=ma5[i], ma20=ma20[i], ma60=ma60[i]) for i, b in enumerate(bars)][-KLINE_DAYS:]
+    pub = lambda b: {k: v for k, v in b.items() if not k.startswith("_")}
+    kline = [dict(pub(b), ma5=ma5[i], ma10=ma10[i], ma20=ma20[i], ma60=ma60[i])
+             for i, b in enumerate(bars)][-KLINE_DAYS:]
     ins = inst.get(t)
     div12, div_n = trailing_div(exdiv.get(t, []), data_date)
     newly = (ma60[-1] is not None and ma60[-2] is not None
@@ -468,9 +497,10 @@ def build_stock(t, bars, val, inst, exdiv, data_date):
         "close": close, "prev_close": prev["close"],
         "change": round(close - prev["close"], 2),
         "change_pct": chg_pct,
-        "volume_lots": last["volume_lots"], "pe": pe, "yield_pct": yld,
+        "volume_lots": last["volume_lots"], "pe": pe, "yield_pct": yld, "pb": pb,
+        "turnover_b": turnover_b(last.get("_turnover"), close, last["volume_lots"] * 1000),
         "foreign_5d_lots": ins["foreign_5d_lots"] if ins else None,
-        "ma20": ma20[-1], "ma60": ma60[-1],
+        "ma10": ma10[-1], "ma20": ma20[-1], "ma60": ma60[-1],
         "below_ma60": (close < ma60[-1]) if ma60[-1] is not None else None,
         "institutional": ins, "eps_quarters": eps, "kline": kline,
         "backtest": backtest(dates, closes, ma5, ma20),
@@ -577,6 +607,8 @@ def selftest():
     assert summary_line({"foreign_streak": 3, "foreign_5d_lots": 10, "days_counted": 5}, 90, 100, True, -1.5) \
         == "外資連 3 日買超，今日新跌破季線，今日收跌 1.5%"
     assert frequency(12) == "月配" and frequency(4) == "季配" and frequency(2) == "半年配"
+    assert turnover_b(157985186, 10.71, 14876138) == 1.58 and turnover_b(None, 10.0, 1e8) == 10.0
+    assert turnover_b(None, None, 5) is None
     print("selftest OK")
 
 

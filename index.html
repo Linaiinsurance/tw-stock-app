@@ -1,376 +1,1010 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant-TW" data-theme="indigo">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e14" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>台股分析 · 林會長的AI教室</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="林會長的AI教室・台股儀表板 — 公開市場資料整理、K線技術圖表、條件選股、策略回測與存股配息試算工具。" />
+  <meta name="theme-color" content="#0d1022" />
+  <title>林會長的AI教室・台股儀表板</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
   <div class="app-shell">
-    <!-- Top Header -->
-    <header class="app-header">
-      <div class="header-top">
-        <div class="brand-wrap">
-          <span class="brand-accent-bar" aria-hidden="true"></span>
-          <h1 class="brand-title">台股分析</h1>
+    <!-- ==================== 左側固定側欄 ==================== -->
+    <aside id="sidebar" class="sidebar" aria-label="主導覽側欄">
+      <div class="sidebar-top">
+        <div class="brand-lockup">
+          <div class="brand-title">台股 AI</div>
+          <div class="brand-subtitle">林會長的 AI 教室 · STOCK RADAR</div>
         </div>
-        <div class="header-meta">
-          <span id="data-date-badge" class="date-badge tabular-nums">資料日期 —</span>
-        </div>
+        <button id="sidebar-close" class="icon-btn sidebar-close-btn" type="button" aria-label="關閉選單">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-      <div class="header-sub">
-        <span class="header-brand-sub">林會長的AI教室</span>
-        <span id="last-updated" class="updated-time tabular-nums">更新時間 —</span>
-      </div>
-    </header>
 
-    <!-- Sticky Navigation Tabs -->
-    <nav class="tab-nav" role="tablist" aria-label="主要功能頁籤">
-      <button
-        type="button"
-        class="tab-btn is-active"
-        role="tab"
-        aria-selected="true"
-        data-tab="watchlist"
-        id="tab-btn-watchlist"
-      >自選股</button>
-      <button
-        type="button"
-        class="tab-btn"
-        role="tab"
-        aria-selected="false"
-        data-tab="analysis"
-        id="tab-btn-analysis"
-      >個股分析</button>
-      <button
-        type="button"
-        class="tab-btn"
-        role="tab"
-        aria-selected="false"
-        data-tab="dividends"
-        id="tab-btn-dividends"
-      >存股配息</button>
-      <div class="tab-indicator" id="tab-indicator" aria-hidden="true"></div>
-    </nav>
+      <nav class="sidebar-nav" aria-label="儀表板功能選單">
+        <!-- 群組：技術面 -->
+        <div class="nav-group">
+          <button class="nav-item is-active" type="button" data-view="overview" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </span>
+            <span class="nav-label">總覽</span>
+            <span class="nav-group-tag">技術面</span>
+          </button>
 
-    <!-- Main Content -->
-    <main class="app-main" id="app-main">
-      <!-- Loading Skeleton -->
-      <section id="loading-state" class="state-container" aria-label="資料載入中">
-        <div class="skeleton-card">
-          <div class="skeleton-row">
-            <div class="skeleton-bar w-28 h-5"></div>
-            <div class="skeleton-bar w-24 h-5"></div>
-          </div>
-          <div class="skeleton-metrics">
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-          </div>
+          <button class="nav-item is-upcoming" type="button" data-view="momentum" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="nav-label">主力動能</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="kline-lab" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 4v16M12 6v12M18 3v18" />
+                <rect x="4.5" y="8" width="3" height="6" rx="0.8" fill="currentColor" />
+                <rect x="10.5" y="10" width="3" height="5" rx="0.8" />
+                <rect x="16.5" y="7" width="3" height="7" rx="0.8" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="nav-label">K線工作台</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="compare" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18M4 7h16M7 7l-3 7h6l-3-7zM17 7l-3 7h6l-3-7z" />
+              </svg>
+            </span>
+            <span class="nav-label">雙股對比</span>
+            <span class="phase-badge">下批</span>
+          </button>
         </div>
-        <div class="skeleton-header">
-          <div class="skeleton-bar w-36 h-4"></div>
-          <div class="skeleton-bar w-24 h-7 rounded-pill"></div>
-        </div>
-        <div class="skeleton-card">
-          <div class="skeleton-row">
-            <div class="skeleton-bar w-32 h-5"></div>
-            <div class="skeleton-bar w-24 h-6"></div>
-          </div>
-          <div class="skeleton-metrics">
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-          </div>
-        </div>
-        <div class="skeleton-card">
-          <div class="skeleton-row">
-            <div class="skeleton-bar w-28 h-5"></div>
-            <div class="skeleton-bar w-24 h-6"></div>
-          </div>
-          <div class="skeleton-metrics">
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-          </div>
-        </div>
-      </section>
 
-      <!-- Error State -->
-      <section id="error-state" class="state-container is-hidden" role="alert">
-        <div class="error-card">
-          <div class="error-icon" aria-hidden="true">!</div>
-          <h2 class="error-title">無法載入市場資料</h2>
-          <p id="error-detail" class="error-desc">請檢查網路連線或稍後再試。</p>
-          <button type="button" id="retry-btn" class="btn-gold-outline">重新載入</button>
+        <!-- 群組：交易與選股 (Batch 1 重點置前易觸達) -->
+        <div class="nav-group">
+          <div class="nav-group-header">選股 · 回測 · 存股</div>
+
+          <button class="nav-item" type="button" data-view="screener">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 5 21 5 14 13 14 19 10 21 10 13 3 5" />
+              </svg>
+            </span>
+            <span class="nav-label">條件選股</span>
+            <span class="nav-group-tag">交易</span>
+          </button>
+
+          <button class="nav-item" type="button" data-view="backtest">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 3h6M10 3v6.5L5.2 18.2A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-2.8L14 9.5V3" />
+                <path d="M7.5 15h9" />
+              </svg>
+            </span>
+            <span class="nav-label">策略回測</span>
+            <span class="nav-group-tag">驗證</span>
+          </button>
+
+          <button class="nav-item" type="button" data-view="dividend">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M14.8 9.2c-.5-.8-1.4-1.2-2.6-1.2-1.6 0-2.7.8-2.7 2s1 1.7 2.8 2c1.8.3 2.9.9 2.9 2.2 0 1.3-1.2 2.2-3 2.2-1.4 0-2.5-.5-3-1.4M12 6.5v11" />
+              </svg>
+            </span>
+            <span class="nav-label">存股配息</span>
+            <span class="nav-group-tag">配息</span>
+          </button>
         </div>
-      </section>
 
-      <!-- TAB 1: 自選股 -->
-      <section
-        id="panel-watchlist"
-        class="tab-panel is-hidden"
-        role="tabpanel"
-        aria-labelledby="tab-btn-watchlist"
-      >
-        <!-- Market & Sectors Top Card -->
-        <div id="market-card-container" class="market-card-container"></div>
+        <!-- 群組：產業 -->
+        <div class="nav-group">
+          <div class="nav-group-header">產業結構</div>
 
-        <!-- 60MA Breakdown Alert Banner -->
-        <div id="ma60-alert-container" class="ma60-alert-container"></div>
+          <button class="nav-item is-upcoming" type="button" data-view="starlink" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" />
+              </svg>
+            </span>
+            <span class="nav-label">產業星鏈</span>
+            <span class="phase-badge">下批</span>
+          </button>
 
-        <!-- Watchlist Toolbar -->
-        <div class="section-toolbar">
-          <div class="section-count" id="watchlist-count">自選標的 · 0 檔</div>
-          <div class="toolbar-actions">
-            <button type="button" id="quick-search-btn" class="btn-subtle-pill" aria-label="搜尋全市場台股與 ETF">
-              <span class="search-icon" aria-hidden="true">⌕</span> 搜尋全市場
+          <button class="nav-item is-upcoming" type="button" data-view="sector-cmp" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+              </svg>
+            </span>
+            <span class="nav-label">產業比較</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="bubble" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="8" cy="14" r="4" />
+                <circle cx="16.5" cy="8.5" r="3" />
+                <circle cx="17" cy="17.5" r="2" />
+              </svg>
+            </span>
+            <span class="nav-label">資金泡泡圖</span>
+            <span class="phase-badge">下批</span>
+          </button>
+        </div>
+
+        <!-- 群組：基本面與籌碼 -->
+        <div class="nav-group">
+          <div class="nav-group-header">基本面 · 籌碼</div>
+
+          <button class="nav-item is-upcoming" type="button" data-view="fundamental" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <path d="M8 8h8M8 12h8M8 16h5" />
+              </svg>
+            </span>
+            <span class="nav-label">基本面</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="valuation" data-phase="3">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 17l6-6 4 4 8-8" />
+                <path d="M17 7h4v4" />
+              </svg>
+            </span>
+            <span class="nav-label">財報估值</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="chip-risk" data-phase="2">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 3 21 8 12 13 3 8 12 3" />
+                <polyline points="3 13 12 18 21 13" />
+                <polyline points="3 18 12 23 21 18" />
+              </svg>
+            </span>
+            <span class="nav-label">籌碼風險</span>
+            <span class="phase-badge">下批</span>
+          </button>
+        </div>
+
+        <!-- 群組：AI 研判與報告 -->
+        <div class="nav-group">
+          <div class="nav-group-header">研判 · 報告</div>
+
+          <button class="nav-item is-upcoming" type="button" data-view="ai-report" data-phase="3">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="7" width="16" height="12" rx="3" />
+                <path d="M12 3v4M9 12h.01M15 12h.01M9 16h6" />
+              </svg>
+            </span>
+            <span class="nav-label">AI研判</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="alerts" data-phase="3">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </span>
+            <span class="nav-label">持倉警示</span>
+            <span class="phase-badge">下批</span>
+          </button>
+
+          <button class="nav-item is-upcoming" type="button" data-view="mission" data-phase="3">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
+            </span>
+            <span class="nav-label">任務報告</span>
+            <span class="phase-badge">下批</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 側欄底部：自選股 -->
+      <section class="watchlist-panel" aria-label="自選股清單">
+        <div class="watchlist-header">
+          <span class="watchlist-title">自選股</span>
+          <div class="watchlist-controls">
+            <input
+              id="watchlist-add-input"
+              class="watchlist-input"
+              type="text"
+              inputmode="text"
+              maxlength="12"
+              placeholder="代號"
+              aria-label="輸入股票代號加入自選股"
+            />
+            <button id="watchlist-add-btn" class="watchlist-circle-btn is-accent" type="button" title="加入自選股（留空加入目前標的）" aria-label="加入自選股">+</button>
+            <button id="watchlist-refresh-btn" class="watchlist-circle-btn" type="button" title="重新整理自選股" aria-label="重新整理自選股">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
             </button>
-            <button type="button" id="open-manage-btn" class="btn-gold-outline">＋ 管理自選</button>
           </div>
         </div>
-
-        <div id="watchlist-cards" class="card-stack"></div>
-      </section>
-
-      <!-- TAB 2: 個股分析 -->
-      <section
-        id="panel-analysis"
-        class="tab-panel is-hidden"
-        role="tabpanel"
-        aria-labelledby="tab-btn-analysis"
-      >
-        <!-- Stock Selector Chips -->
-        <div class="selector-wrap">
-          <div id="stock-selector" class="chip-scroller" role="listbox" aria-label="選擇分析標的"></div>
-        </div>
-
-        <div id="analysis-content" class="analysis-stack">
-          <!-- Hero Summary Card -->
-          <article class="card hero-card" id="analysis-hero"></article>
-
-          <!-- Snapshot Notice (for non-featured stocks when FinMind unavailable) -->
-          <article class="card snapshot-notice-card is-hidden" id="snapshot-notice"></article>
-
-          <!-- K-Line Chart Card -->
-          <article class="card chart-card" id="chart-card">
-            <div class="chart-card-head">
-              <div class="chart-legend">
-                <span class="legend-item legend-kline">K線</span>
-                <span class="legend-item"><i class="dot dot-ma20"></i>20MA</span>
-                <span class="legend-item"><i class="dot dot-ma60"></i>60MA(季線)</span>
-              </div>
-              <div class="segmented-control" id="kline-range-toggle" role="group" aria-label="K線區間">
-                <button type="button" class="seg-btn is-active" data-range="3m">近3月</button>
-                <button type="button" class="seg-btn" data-range="6m">近6月</button>
-              </div>
-            </div>
-            <div id="chart-crosshair-bar" class="crosshair-bar tabular-nums"></div>
-            <div class="chart-canvas-wrap" id="chart-canvas-wrap">
-              <canvas id="kline-canvas" aria-label="個股K線圖"></canvas>
-              <div id="chart-loading-overlay" class="chart-loading-overlay is-hidden">
-                <span class="chart-spinner" aria-hidden="true"></span>
-                <span>正在載入近期 K 線資料…</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Institutional Investors Card -->
-          <article class="card inst-card" id="inst-card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">三大法人買賣超</h2>
-                <span id="inst-date-label" class="card-subtitle tabular-nums"></span>
-              </div>
-              <div class="segmented-control" id="inst-range-toggle" role="group" aria-label="法人統計區間">
-                <button type="button" class="seg-btn is-active" data-inst="1d">當日</button>
-                <button type="button" class="seg-btn" data-inst="5d">近5日</button>
-              </div>
-            </div>
-            <div id="inst-grid" class="inst-grid"></div>
-          </article>
-
-          <!-- Quarterly EPS Card -->
-          <article class="card eps-card" id="eps-card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">近四季 EPS</h2>
-                <span class="card-subtitle">單位：元</span>
-              </div>
-            </div>
-            <div id="eps-body"></div>
-          </article>
-
-          <!-- Strategy Backtest Card -->
-          <article class="card backtest-card" id="backtest-card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">策略回測（近一年）</h2>
-                <span id="backtest-period" class="card-subtitle tabular-nums"></span>
-              </div>
-            </div>
-            <p class="backtest-rule">規則：5MA &gt; 20MA 持有，否則空手 vs 一直抱著</p>
-            <div id="backtest-body"></div>
-            <p class="card-footnote">未計手續費與稅，過去績效不代表未來</p>
-          </article>
+        <div id="watchlist-items" class="watchlist-items" role="list">
+          <div class="watchlist-empty">載入自選股中…</div>
         </div>
       </section>
+    </aside>
 
-      <!-- TAB 3: 存股配息（配息試算 + 配息行事曆） -->
-      <section
-        id="panel-dividends"
-        class="tab-panel is-hidden"
-        role="tabpanel"
-        aria-labelledby="tab-btn-dividends"
-      >
-        <!-- Dividend Calculator Card -->
-        <article class="card calc-card" id="dividend-calculator">
-          <div class="card-head calc-card-head">
-            <div class="card-title-group">
-              <h2 class="card-title">存股配息試算</h2>
-              <span class="card-subtitle">依過去一年實際現金配息試算</span>
-            </div>
-            <span class="gold-badge-sm" id="calc-div-badge">近一年配息</span>
+    <!-- ==================== 右側主工作區 ==================== -->
+    <div class="workspace">
+      <!-- 頂部 Header -->
+      <header class="topbar">
+        <div class="topbar-row topbar-row-main">
+          <div class="topbar-title-wrap">
+            <button id="sidebar-toggle" class="icon-btn sidebar-toggle-btn" type="button" aria-label="開啟側欄選單" aria-controls="sidebar" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <h1 class="app-heading">
+              <span class="app-heading-brand">林會長的AI教室</span>
+              <span class="app-heading-sep" aria-hidden="true">・</span>
+              <span class="app-heading-product">台股儀表板</span>
+            </h1>
           </div>
 
-          <!-- Searchable Stock Picker -->
-          <div class="calc-field">
-            <label class="calc-label" for="calc-stock-search">選擇標的（支援全台股與 ETF）</label>
-            <div class="calc-picker-wrap">
-              <div class="calc-selected-bar" id="calc-selected-bar"></div>
-              <div class="search-input-wrap calc-search-wrap">
-                <span class="search-input-icon" aria-hidden="true">⌕</span>
-                <input
-                  type="text"
-                  id="calc-stock-search"
-                  class="search-input"
-                  placeholder="搜尋代號或名稱切換標的，例如 00878、00919、2330..."
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button type="button" id="calc-search-clear" class="search-clear-btn is-hidden" aria-label="清除搜尋">✕</button>
-              </div>
-              <div id="calc-search-results" class="calc-search-dropdown is-hidden" role="listbox" aria-label="試算標的搜尋結果"></div>
-            </div>
-            <div id="calc-popular-chips" class="calc-quick-tickers" aria-label="常用試算標的"></div>
-          </div>
-
-          <!-- Quantity & Unit -->
-          <div class="calc-field">
-            <div class="calc-label-row">
-              <label class="calc-label" for="calc-qty-input">持有數量</label>
-              <div class="segmented-control" id="calc-unit-toggle" role="group" aria-label="數量單位">
-                <button type="button" class="seg-btn is-active" data-unit="lots">張（1張=1,000股）</button>
-                <button type="button" class="seg-btn" data-unit="shares">股</button>
-              </div>
-            </div>
-            <div class="calc-input-row">
+          <!-- 股票搜尋膠囊 + 自動完成 -->
+          <div class="search-capsule-wrap">
+            <div class="search-capsule">
+              <span id="current-stock-badge" class="current-stock-badge" title="目前分析標的">2330 台積電</span>
               <input
-                type="number"
-                id="calc-qty-input"
-                class="calc-qty-input tabular-nums"
-                value="10"
-                min="0"
-                step="any"
-                inputmode="decimal"
-                aria-label="輸入持有數量"
+                id="stock-search-input"
+                class="stock-search-input"
+                type="search"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="輸入代號或股名搜尋全市場 (2,337+ 檔)…"
+                aria-label="搜尋台股代號或股名"
+                aria-autocomplete="list"
+                aria-controls="stock-search-dropdown"
               />
-              <span id="calc-qty-unit-suffix" class="calc-qty-suffix">張</span>
+              <button id="stock-analyze-btn" class="btn-analyze" type="button">分析</button>
             </div>
-            <div class="calc-preset-chips" id="calc-preset-chips" role="group" aria-label="快速張數選擇">
-              <button type="button" class="preset-chip" data-lots="1">1張</button>
-              <button type="button" class="preset-chip" data-lots="5">5張</button>
-              <button type="button" class="preset-chip is-active" data-lots="10">10張</button>
-              <button type="button" class="preset-chip" data-lots="50">50張</button>
-            </div>
+            <div id="stock-search-dropdown" class="search-dropdown" role="listbox" aria-label="搜尋建議清單" hidden></div>
           </div>
 
-          <!-- Live Outputs -->
-          <div id="calc-results" class="calc-results"></div>
-
-          <p class="calc-disclaimer">依過去一年實際配息估算，未來不保證</p>
-        </article>
-
-        <!-- Dividend Calendar Section -->
-        <div class="section-divider-head">
-          <h2 class="section-heading">ETF 配息行事曆</h2>
+          <!-- 資料來源與快捷主題鈕 -->
+          <div class="topbar-right">
+            <div id="data-source-pill" class="source-pill" title="公開資料來源">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span class="source-pill-text">資料來源：TWSE / TPEx / FinMind</span>
+            </div>
+            <button id="theme-toggle-btn" class="theme-circle-btn" type="button" title="切換深淺主題（靛夜 / 藍灰紙感）" aria-label="切換深淺主題">
+              <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="section-toolbar">
-          <div class="section-count" id="dividends-count">ETF 配息 · 0 檔</div>
-          <label class="toggle-pill" for="show-all-etfs-toggle">
-            <input type="checkbox" id="show-all-etfs-toggle" />
-            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-            <span class="toggle-label">顯示全部 ETF</span>
-          </label>
+
+        <div class="topbar-row topbar-row-sub">
+          <div id="date-range-label" class="date-range-label">區間載入中…</div>
+
+          <div class="topbar-actions">
+            <label class="theme-select-wrap" for="theme-select">
+              <span class="theme-select-label">主題：</span>
+              <select id="theme-select" class="theme-select" aria-label="選擇顯示主題">
+                <option value="indigo" selected>靛夜</option>
+                <option value="paper">藍灰紙感</option>
+              </select>
+            </label>
+
+            <div class="export-group">
+              <button id="btn-export-png" class="btn btn-pill" type="button">下載儀表板 PNG</button>
+              <button id="btn-export-csv" class="btn btn-pill btn-accent" type="button">下載資料 CSV</button>
+              <button id="btn-print-pdf" class="btn btn-pill" type="button">列印 / PDF</button>
+            </div>
+          </div>
         </div>
-        <div id="dividends-list" class="card-stack"></div>
+      </header>
+
+      <!-- 大盤與類股摘要條 -->
+      <section id="market-strip" class="market-strip" aria-label="大盤與類股摘要">
+        <div class="market-strip-loading">載入大盤與強弱類股摘要中…</div>
       </section>
-    </main>
 
-    <!-- Footer with CTA Card -->
-    <footer class="app-footer">
-      <div class="cta-footer-card">
-        <div class="cta-eyebrow">林會長的AI教室</div>
-        <h2 class="cta-title">想把 AI 用在理財與工作上？</h2>
-        <p class="cta-subtitle">免費工具、教學文章與一對一交流</p>
-        <div class="cta-actions">
-          <a
-            href="https://lin.ee/83n7i1w"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="cta-btn-primary"
-          >加入 LINE 好友</a>
-          <a
-            href="https://linaiclassroom.pages.dev/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="cta-btn-outline"
-          >林會長的AI教室</a>
+      <!-- 10 格核心 KPI 列 -->
+      <section class="kpi-strip" aria-label="個股即時摘要指標">
+        <div class="kpi-card">
+          <span class="kpi-label">今日收盤價</span>
+          <strong id="kpi-close" class="kpi-value tabular">—</strong>
         </div>
-      </div>
-      <p class="footer-disclaimer">只整理公開資料，不提供買賣建議、不下單 · 林會長的AI教室</p>
-    </footer>
-  </div>
+        <div class="kpi-card">
+          <span class="kpi-label">今日漲跌</span>
+          <strong id="kpi-change" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">今日漲幅</span>
+          <strong id="kpi-change-pct" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">成交量(張)</span>
+          <strong id="kpi-volume" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">成交值(億)</span>
+          <strong id="kpi-turnover" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">開盤</span>
+          <strong id="kpi-open" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">最高</span>
+          <strong id="kpi-high" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">最低</span>
+          <strong id="kpi-low" class="kpi-value tabular">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">最新交易日</span>
+          <strong id="kpi-date" class="kpi-value tabular kpi-value-date">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">資料筆數</span>
+          <strong id="kpi-count" class="kpi-value tabular">—</strong>
+        </div>
+      </section>
 
-  <!-- Watchlist Management Bottom Sheet Modal -->
-  <div id="watchlist-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-sheet">
-      <div class="modal-handle-wrap" aria-hidden="true">
-        <span class="modal-handle"></span>
-      </div>
-      <div class="modal-head">
-        <div>
-          <h2 id="modal-title" class="modal-title">管理自選股</h2>
-          <p id="modal-subtitle" class="modal-subtitle tabular-nums">已選 0 檔</p>
+      <!-- ==================== 主內容視圖區 ==================== -->
+      <main class="main-content">
+        <!-- ========== VIEW A: 總覽 (Overview) ========== -->
+        <section class="view-panel is-active" data-view="overview" aria-label="個股總覽">
+          <!-- 一句白話解讀橫幅 -->
+          <div id="overview-oneliner" class="oneliner-banner" role="status">
+            <span class="oneliner-tag">規則摘要</span>
+            <span class="oneliner-text">資料載入中，系統將依最新公開價量與法人數據整理規則狀態…</span>
+          </div>
+
+          <!-- Bento Row 1: 01 主K線圖 + 02 決策核心 + 03 多維度判讀 + 04 價量熱區圖 + 05 風險雷達圖 -->
+          <div class="bento-row bento-row-top">
+            <!-- 卡片 01: 主K線圖 -->
+            <article class="card card-kline">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">01</span>
+                  <h2 class="card-title">主K線圖</h2>
+                  <span class="card-sub">均線 · 布林通道 · 支撐壓力</span>
+                </div>
+                <div class="card-tools">
+                  <div class="range-group" role="group" aria-label="K線天數區間">
+                    <button class="range-btn" type="button" data-range="60">60日</button>
+                    <button class="range-btn" type="button" data-range="120">120日</button>
+                    <button class="range-btn is-active" type="button" data-range="260">260日</button>
+                  </div>
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                紅K代表收盤高於開盤（上漲）、綠K代表收盤低於開盤（下跌）；搭配 MA5 / MA10 / MA20 / MA60 均線與布林通道觀察趨勢與區間位置，下方柱狀圖為每日成交量。可切換 60 / 120 / 260 交易日檢視不同週期結構。
+              </div>
+              <div class="card-body card-body-chart">
+                <div id="chart-main-kline" class="chart-box chart-kline"></div>
+              </div>
+            </article>
+
+            <!-- 卡片 02: AI 決策核心（規則摘要） -->
+            <article class="card card-decision">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-num">02</span>
+                  <h2 class="card-title">AI 決策核心</h2>
+                  <span class="card-sub">規則摘要</span>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                綜合均線排列、區間位置、量能結構、隔日沖波動與法人近期買賣超所計算的「規則型狀態摘要」，用來快速掌握技術面現況；僅供教學與研究參考，不構成買進或賣出建議。
+              </div>
+              <div id="card-decision-core" class="card-body decision-body">
+                <div class="placeholder-muted">計算規則摘要中…</div>
+              </div>
+            </article>
+
+            <!-- 卡片 03: 多維度判讀 -->
+            <article class="card card-radar-multi">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-num">03</span>
+                  <h2 class="card-title">多維度判讀</h2>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                從趨勢、動能、籌碼、流動性、波動與法人六個面向依規則給分（0～100），越靠近外圈代表該維度分數越高。總分僅反映規則指標強度，並非未來報酬保證。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="score-total-badge" class="score-total-badge tabular">綜合評分：— / 100</div>
+                <div id="chart-radar-multi" class="chart-box chart-radar"></div>
+              </div>
+            </article>
+
+            <!-- 卡片 04: 價量熱區圖 -->
+            <article class="card card-heatmap">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-num">04</span>
+                  <h2 class="card-title">價量熱區圖</h2>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                依歷史日K成交價與成交量估算各價格帶的成交密集度（Volume Profile），顏色越深或占比越高代表該價位區間換手越密集，常作為觀察支撐帶與壓力帶的參考。
+              </div>
+              <div class="card-body card-body-chart">
+                <div id="chart-chip-heatmap" class="chart-box chart-heatmap"></div>
+              </div>
+            </article>
+
+            <!-- 卡片 05: 風險雷達圖 -->
+            <article class="card card-risk-radar">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-num">05</span>
+                  <h2 class="card-title">風險雷達圖</h2>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                檢視波動風險、流動性風險、籌碼集中度、法人流出與趨勢偏離等五項風險指標。面積越大代表短期波動或乖離風險越高，操作前應留意倉位與停損紀律。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-risk-radar" class="chart-box chart-risk"></div>
+                <div id="risk-index-summary" class="card-footer-metrics tabular">風險指標載入中…</div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Bento Row 2: 06 歷史波動情境路徑 + 07 成交價格結構分布圖 + 08 法人行為計量 + 09 短線風險評分 -->
+          <div class="bento-row bento-row-bottom">
+            <!-- 卡片 06: 歷史波動情境路徑 -->
+            <article class="card card-scenario">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">06</span>
+                  <h2 class="card-title">歷史波動情境路徑</h2>
+                  <span class="card-sub">規則情境・非預測</span>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                依據近 60 個交易日的歷史報酬均值與標準差，以常態分布假設推演未來 10 個交易日的上行、震盪與下行統計區間。此為歷史波動模型情境，並非未來股價預測或獲利機率。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-scenario-path" class="chart-box chart-compact"></div>
+                <div id="scenario-stats" class="card-footer-metrics tabular">—</div>
+              </div>
+            </article>
+
+            <!-- 卡片 07: 成交價格結構分布圖 -->
+            <article class="card card-structure">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">07</span>
+                  <h2 class="card-title">成交價格結構分布圖</h2>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                以近 20 日量加權均價（VWAP）為基準，將歷史成交量區分為獲利區、成交密集帶（±2%）與套牢區，協助了解目前收盤價相對於近期市場平均成本的位置。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-price-structure" class="chart-box chart-compact"></div>
+                <div id="price-structure-stats" class="card-footer-metrics tabular">—</div>
+              </div>
+            </article>
+
+            <!-- 卡片 08: 法人行為計量 -->
+            <article class="card card-inst">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">08</span>
+                  <h2 class="card-title">法人行為計量</h2>
+                  <span class="card-sub">三大法人買賣超 (張)</span>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                顯示外資、投信與自營商每日買賣超張數（紅正買超、綠負賣超）及近期累計走勢。若公開資料未提供該標的之法人紀錄，將誠實標示為缺值「—」。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="inst-split">
+                  <div id="chart-inst-flow" class="chart-box chart-inst"></div>
+                  <div class="table-wrap inst-table-wrap">
+                    <table id="inst-daily-table" class="data-table data-table-compact">
+                      <thead>
+                        <tr>
+                          <th>日期</th>
+                          <th class="num">外資</th>
+                          <th class="num">投信</th>
+                          <th class="num">自營商</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td colspan="4" class="empty-cell">資料載入中…</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div id="inst-summary" class="card-footer-metrics tabular">—</div>
+              </div>
+            </article>
+
+            <!-- 卡片 09: 短線風險評分 -->
+            <article class="card card-short-risk">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-num">09</span>
+                  <h2 class="card-title">短線風險評分</h2>
+                  <span class="card-sub">規則</span>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                拆解短線乖離、振幅波動、量能突增與隔日沖風險等子項指標（0%～100%）。數值偏高表示短線震盪加劇，適合提醒自己控制追高節奏，非漲跌方向預測。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="short-risk-bars" class="risk-bars-list">
+                  <div class="placeholder-muted">計算短線風險中…</div>
+                </div>
+                <div id="short-risk-footer" class="card-footer-metrics tabular">—</div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ========== VIEW B: 條件選股 (Screener) ========== -->
+        <section class="view-panel" data-view="screener" aria-label="條件選股">
+          <article class="card card-panel">
+            <header class="card-header">
+              <div class="card-title-group">
+                <span class="card-dot" aria-hidden="true"></span>
+                <span class="card-num">選股</span>
+                <h2 class="card-title">條件選股</h2>
+                <span class="card-sub">全市場快篩（殖利率 · 本益比 · 淨值比 · 成交值）</span>
+              </div>
+              <div class="card-tools">
+                <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+              </div>
+            </header>
+            <div class="help-body" hidden>
+              以全市場公開收盤資料進行多條件快篩，支援依市場別、殖利率、本益比、淨值比、成交值、漲跌幅與關鍵字篩選，並可點擊欄位標題排序或一鍵切換至該股總覽與加入自選股。篩選結果僅為條件過濾清單，不代表推薦標的。
+            </div>
+
+            <div class="card-body">
+              <div class="filter-bar" role="search" aria-label="選股篩選條件">
+                <label class="field">
+                  <span class="field-label">市場</span>
+                  <select id="scr-market" class="input-control">
+                    <option value="ALL">上市+上櫃</option>
+                    <option value="TWSE">上市 (TWSE)</option>
+                    <option value="TPEx">上櫃 (TPEx)</option>
+                    <option value="STOCK">僅個股</option>
+                    <option value="ETF">僅 ETF</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span class="field-label">殖利率 ≥ (%)</span>
+                  <input id="scr-yield-min" class="input-control input-num" type="number" step="0.5" min="0" placeholder="不限" />
+                </label>
+
+                <label class="field">
+                  <span class="field-label">本益比 ≤</span>
+                  <input id="scr-pe-max" class="input-control input-num" type="number" step="1" min="0" placeholder="不限" />
+                </label>
+
+                <label class="field">
+                  <span class="field-label">淨值比 ≤</span>
+                  <input id="scr-pb-max" class="input-control input-num" type="number" step="0.1" min="0" placeholder="不限" />
+                </label>
+
+                <label class="field">
+                  <span class="field-label">成交值 ≥ (億)</span>
+                  <input id="scr-val-min" class="input-control input-num" type="number" step="0.5" min="0" value="1" />
+                </label>
+
+                <label class="field">
+                  <span class="field-label">漲跌幅 ≥ (%)</span>
+                  <input id="scr-pct-min" class="input-control input-num" type="number" step="0.5" placeholder="不限" />
+                </label>
+
+                <label class="field field-wide">
+                  <span class="field-label">關鍵字</span>
+                  <input id="scr-keyword" class="input-control" type="search" placeholder="代號或名稱…" />
+                </label>
+
+                <div class="filter-actions">
+                  <button id="scr-run-btn" class="btn btn-primary" type="button">開始篩選</button>
+                  <button id="scr-reset-btn" class="btn btn-ghost" type="button">重設</button>
+                  <button id="scr-export-csv" class="btn btn-ghost" type="button">匯出 CSV</button>
+                </div>
+              </div>
+
+              <div class="table-wrap screener-table-wrap">
+                <table id="screener-table" class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-sort="t" class="sortable">代號</th>
+                      <th data-sort="n" class="sortable">名稱</th>
+                      <th data-sort="m" class="sortable">市場</th>
+                      <th data-sort="c" class="sortable num">收盤</th>
+                      <th data-sort="pct" class="sortable num">漲跌%</th>
+                      <th data-sort="val" class="sortable num">成交值(億)</th>
+                      <th data-sort="yld" class="sortable num">殖利率%</th>
+                      <th data-sort="pe" class="sortable num">本益比</th>
+                      <th data-sort="pb" class="sortable num">淨值比</th>
+                      <th class="col-actions">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="screener-tbody">
+                    <tr>
+                      <td colspan="10" class="empty-cell">資料載入中，請稍候…</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="panel-status-bar">
+                <div id="screener-status" class="status-text tabular">準備篩選全市場資料…</div>
+                <div class="status-hint">點欄位標題可排序；缺值以 — 表示</div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ========== VIEW C: 策略回測 (Backtest) ========== -->
+        <section class="view-panel" data-view="backtest" aria-label="策略回測">
+          <article class="card card-panel">
+            <header class="card-header">
+              <div class="card-title-group">
+                <span class="card-dot" aria-hidden="true"></span>
+                <span class="card-num">回測</span>
+                <h2 class="card-title">策略回測</h2>
+                <span class="card-sub">資金曲線 · 勝率 · 最大回撤</span>
+              </div>
+              <div class="card-tools">
+                <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+              </div>
+            </header>
+            <div class="help-body" hidden>
+              以目前選定個股的歷史日K資料模擬常見技術規則（前一日收盤出訊號、隔日收盤成交，計入手續費折扣與證交稅，全額進出不融資）。上圖比較策略淨值與「買進持有」曲線，下圖顯示策略歷史最大回撤。歷史回測僅供策略邏輯驗證，不代表未來績效。
+            </div>
+
+            <div class="card-body">
+              <div class="filter-bar backtest-bar" aria-label="回測參數設定">
+                <label class="field field-select">
+                  <span class="field-label">策略規則</span>
+                  <select id="bt-strategy" class="input-control">
+                    <option value="ma5_20">均線交叉 (MA5/MA20)</option>
+                    <option value="ma10_60">中期均線 (MA10/MA60)</option>
+                    <option value="rsi_30_70">RSI 超賣反彈 (30/70)</option>
+                    <option value="breakout_20">20日區間突破</option>
+                    <option value="ma60_trend">季線趨勢 (MA60)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span class="field-label">回測區間</span>
+                  <select id="bt-period" class="input-control">
+                    <option value="1y">近 1 年</option>
+                    <option value="3y" selected>近 3 年</option>
+                    <option value="5y">近 5 年</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span class="field-label">手續費折數</span>
+                  <input id="bt-fee-discount" class="input-control input-num" type="number" step="0.05" min="0.1" max="1" value="0.6" />
+                </label>
+
+                <label class="field">
+                  <span class="field-label">停損 %</span>
+                  <input id="bt-stop-loss" class="input-control input-num" type="number" step="1" min="0" max="50" value="0" />
+                </label>
+
+                <div class="filter-actions">
+                  <button id="bt-run-btn" class="btn btn-primary" type="button">執行回測</button>
+                  <button id="bt-compare-btn" class="btn btn-ghost" type="button">全部策略比較</button>
+                </div>
+              </div>
+
+              <!-- 雙欄主區：左圖表、右績效與交易明細 -->
+              <div class="backtest-grid">
+                <div class="backtest-chart-pane">
+                  <div id="chart-backtest-equity" class="chart-box chart-backtest"></div>
+                </div>
+
+                <div class="backtest-side-pane">
+                  <div class="subpanel">
+                    <div class="subpanel-head">績效對照</div>
+                    <div class="table-wrap">
+                      <table class="data-table data-table-compact">
+                        <thead>
+                          <tr>
+                            <th>指標</th>
+                            <th class="num">策略</th>
+                            <th class="num">買進持有</th>
+                          </tr>
+                        </thead>
+                        <tbody id="bt-stats-body">
+                          <tr>
+                            <td colspan="3" class="empty-cell">按下「執行回測」查看結果</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="subpanel">
+                    <div class="subpanel-head">交易明細</div>
+                    <div class="table-wrap trades-table-wrap">
+                      <table class="data-table data-table-compact">
+                        <thead>
+                          <tr>
+                            <th>進場</th>
+                            <th>出場</th>
+                            <th class="num">天數</th>
+                            <th class="num">報酬</th>
+                            <th>原因</th>
+                          </tr>
+                        </thead>
+                        <tbody id="bt-trades-body">
+                          <tr>
+                            <td colspan="5" class="empty-cell">尚無交易明細</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="bt-summary-note" class="bt-summary-note">
+                前一日收盤出訊號、當日收盤成交，含手續費折扣與證交稅，全額進出不融資｜歷史回測不代表未來績效
+              </div>
+
+              <div id="bt-compare-panel" class="bt-compare-panel" hidden></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ========== VIEW D: 存股配息試算 (Dividend) ========== -->
+        <section class="view-panel" data-view="dividend" aria-label="存股配息試算">
+          <div class="dividend-layout">
+            <!-- 試算卡片 -->
+            <article class="card card-panel">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">存股</span>
+                  <h2 class="card-title">存股配息試算</h2>
+                  <span class="card-sub">現金股利與年化領息估算</span>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                選擇熱門存股標的或自行輸入任意台股／ETF 代號與持有張數（1 張 = 1,000 股），依公開歷史現金股利試算年度預估股息、單次領息與目前參考殖利率。實際配息金額與除息日仍以各公司或投信公告為準。
+              </div>
+
+              <div class="card-body">
+                <div class="filter-bar dividend-bar">
+                  <label class="field field-select">
+                    <span class="field-label">快速選擇標的</span>
+                    <select id="div-stock-select" class="input-control">
+                      <option value="">載入熱門存股中…</option>
+                    </select>
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">或輸入代號</span>
+                    <input id="div-stock-input" class="input-control" type="text" placeholder="例如 00878 / 2330" />
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">持有張數 (張)</span>
+                    <input id="div-lots-input" class="input-control input-num" type="number" min="1" step="1" value="10" />
+                  </label>
+                </div>
+
+                <div id="div-calc-result" class="div-calc-result">
+                  <div class="placeholder-muted">請選擇標的或輸入代號以試算年度現金股利…</div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 配息行事曆 -->
+            <article class="card card-panel">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-num">行事曆</span>
+                  <h2 class="card-title">近期除息與配息行事曆</h2>
+                  <span class="card-sub">熱門高息 ETF 與權值股</span>
+                </div>
+                <div class="card-tools">
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                彙整公開除息日、現金股利發放日與配息頻率（月配、季配、半年配、年配）。除息日前一日收盤仍持有該標的方具備參與除息資格，實際日程請依台灣證券交易所及各投信公告為準。
+              </div>
+
+              <div class="card-body">
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>代號</th>
+                        <th>名稱</th>
+                        <th>除息日</th>
+                        <th>發放日</th>
+                        <th class="num">現金股利(元)</th>
+                        <th>頻率</th>
+                        <th>狀態</th>
+                      </tr>
+                    </thead>
+                    <tbody id="div-calendar-tbody">
+                      <tr>
+                        <td colspan="7" class="empty-cell">載入配息行事曆中…</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ========== VIEW E: 下批功能預告 (Coming Soon) ========== -->
+        <section class="view-panel" data-view="coming-soon" aria-label="功能開發預告">
+          <article class="card coming-soon-card">
+            <span class="coming-soon-pill">即將推出 · 下一階段模組</span>
+            <h2 id="coming-soon-title" class="coming-soon-title">功能模組建置中</h2>
+            <p id="coming-soon-desc" class="coming-soon-desc">
+              此模組將於後續批次開放，目前可先使用「總覽」、「條件選股」、「策略回測」與「存股配息」四大核心功能。
+            </p>
+            <div class="coming-soon-actions">
+              <button id="coming-soon-back-btn" class="btn btn-primary" type="button">返回總覽</button>
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <!-- ==================== 頁尾 CTA 與免責聲明 ==================== -->
+      <footer class="app-footer">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <strong>林會長的 AI 教室・台股儀表板</strong>
+            <span class="footer-meta">公開資料整理（TWSE / TPEx / FinMind）｜分數與情境皆依規則計算，僅供研究學習參考</span>
+          </div>
+
+          <div class="footer-cta-group">
+            <a class="cta-btn cta-line" href="https://lin.ee/83n7i1w" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M12 3C6.5 3 2 6.7 2 11.2c0 4 3.6 7.4 8.4 8.1.3.1.8.2.9.5.1.3.1.7 0 1l-.1.8c0 .2-.2.9.8.5 1-.4 5.2-3.1 7.1-5.3 1.4-1.6 2-3.5 2-5.6C21.1 6.7 17.5 3 12 3z" />
+              </svg>
+              <span>加入 LINE 好友</span>
+            </a>
+            <a class="cta-btn cta-classroom" href="https://linaiclassroom.pages.dev/" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 10l10-5 10 5-10 5-10-5z" />
+                <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+              </svg>
+              <span>前往林會長的 AI 教室</span>
+            </a>
+          </div>
         </div>
-        <div class="modal-head-actions">
-          <button type="button" id="reset-watchlist-btn" class="btn-text-muted">重設預設</button>
-          <button type="button" id="close-manage-btn" class="btn-gold-solid">完成</button>
+
+        <div class="footer-disclaimer">
+          免責聲明：本儀表板之圖表、分數、篩選結果與歷史回測皆依公開歷史日資料（TWSE / TPEx / FinMind）按既定規則自動計算整理，並非即時報價，亦不構成任何買進、賣出或投資建議，更不保證任何獲利。投資均有風險，交易前請依官方公告與實際成交資訊審慎評估並自負盈虧。缺值欄位均以「—」標示。
         </div>
-      </div>
-      <div class="modal-search-bar">
-        <div class="search-input-wrap">
-          <span class="search-input-icon" aria-hidden="true">⌕</span>
-          <input
-            type="text"
-            id="modal-search-input"
-            class="search-input"
-            placeholder="輸入代號或名稱，例如 2330、台積電、00878..."
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button type="button" id="modal-search-clear" class="search-clear-btn is-hidden" aria-label="清除搜尋">✕</button>
-        </div>
-        <div id="modal-search-meta" class="modal-search-meta tabular-nums"></div>
-      </div>
-      <div id="catalog-list" class="catalog-list"></div>
+      </footer>
     </div>
   </div>
 
-  <script src="./app.js" defer></script>
+  <!-- ==================== 手機底部快速切換列 ==================== -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="手機快速導覽">
+    <button class="mobile-tab is-active" type="button" data-view="overview">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+      <span>總覽</span>
+    </button>
+    <button class="mobile-tab" type="button" data-view="screener">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="3 5 21 5 14 13 14 19 10 21 10 13 3 5" />
+      </svg>
+      <span>選股</span>
+    </button>
+    <button class="mobile-tab" type="button" data-view="backtest">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 3h6M10 3v6.5L5.2 18.2A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-2.8L14 9.5V3" />
+      </svg>
+      <span>回測</span>
+    </button>
+    <button class="mobile-tab" type="button" data-view="dividend">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v10M9.5 10.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 1.8-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2" />
+      </svg>
+      <span>存股</span>
+    </button>
+    <button id="mobile-watchlist-btn" class="mobile-tab" type="button" aria-label="開啟自選股側欄">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" />
+      </svg>
+      <span>自選</span>
+    </button>
+  </nav>
+
+  <script src="./vendor/echarts.min.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
