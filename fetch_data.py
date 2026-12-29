@@ -17,6 +17,15 @@ import time
 import urllib.parse
 import urllib.request
 
+# Windows Python 3.13+ 預設啟用 VERIFY_X509_STRICT；TWSE 憑證缺少 Subject Key Identifier。
+# 僅關閉額外的嚴格欄位檢查，仍完整驗證憑證鏈與主機名稱。
+if sys.platform == "win32":
+    import ssl
+    _ctx = ssl.create_default_context()
+    if hasattr(ssl, "VERIFY_X509_STRICT"):
+        _ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=_ctx)))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
 OUT = os.path.join(HERE, "data.json")
