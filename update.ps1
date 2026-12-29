@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Log = Join-Path $Root 'update.log'
 $Data = Join-Path $Root 'data.json'
+$AllData = Join-Path $Root 'all_stocks.json'
+$SiteUrl = 'https://linaiinsurance.github.io/tw-stock-app/'
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
 $env:USERPROFILE = 'C:\Users\cuikp'
@@ -73,6 +75,49 @@ function ContentWithoutTime([string]$Path) {
     return [regex]::Replace($text, '"generated_at"\s*:\s*"[^"]*"\s*,?', '')
 }
 
+function SendLineAlert($new) {
+    $token = $env:LINE_CHANNEL_ACCESS_TOKEN
+    $userId = $env:LINE_USER_ID
+    $cfgPath = Join-Path $Root 'line_config.json'
+    if ((-not $token -or -not $userId) -and (Test-Path -LiteralPath $cfgPath)) {
+        $cfg = ReadData $cfgPath
+        if (-not $token) { $token = $cfg.LINE_CHANNEL_ACCESS_TOKEN }
+        if (-not $userId) { $userId = $cfg.LINE_USER_ID }
+    }
+    if (-not $token -or -not $userId) {
+        Log 'LINE 通知未設定（需 LINE_CHANNEL_ACCESS_TOKEN 與 LINE_USER_ID），略過發送'
+        return
+    }
+    $hits = @($new.alerts.newly_below_ma60)
+    if ($hits.Count -eq 0) { Log 'LINE 通知：今日自選股沒有新跌破季線，不發送。'; return }
+    $statePath = Join-Path $Root '.cache\last_line_alert.json'
+    if (Test-Path -LiteralPath $statePath) {
+        if ([string](ReadData $statePath).data_date -eq [string]$new.data_date) {
+            Log ('LINE 通知：' + $new.data_date + ' 已發送過，略過。')
+            return
+        }
+    }
+    $lines = @('【台股季線提醒】' + $new.data_date, '以下自選股今日新跌破季線（60 日均線）：')
+    foreach ($h in $hits) {
+        $lines += ('{0} {1}：收盤 {2}，季線 {3}，今日 {4}%' -f $h.ticker, $h.name, $h.close, $h.ma60, $h.change_pct)
+    }
+    $lines += ('完整資料：' + $SiteUrl)
+    $body = @{ to = [string]$userId; messages = @(@{ type = 'text'; text = ($lines -join "`n") }) } | ConvertTo-Json -Depth 5
+    try {
+        [void](Invoke-RestMethod -Uri 'https://api.line.me/v2/bot/message/push' -Method Post `
+            -Headers @{ Authorization = ('Bearer ' + $token) } -ContentType 'application/json; charset=utf-8' `
+            -Body $Utf8.GetBytes($body) -TimeoutSec 30)
+        [void](New-Item -ItemType Directory -Force -Path (Join-Path $Root '.cache'))
+        [System.IO.File]::WriteAllText($statePath, ('{"data_date":"' + $new.data_date + '"}'), $Utf8)
+        Log ('LINE 通知已發送：' + $hits.Count + ' 檔新跌破季線。')
+    } catch {
+        # 只記錄狀態碼，不輸出任何金鑰
+        $status = $null
+        if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+        Log ('LINE 通知發送失敗（HTTP ' + $status + '），資料更新照常進行。')
+    }
+}
+
 $lock = $null
 $exitCode = 0
 try {
@@ -103,6 +148,9 @@ try {
 
     $backup = Join-Path $Root '.git\data.json.previous'
     [System.IO.File]::Copy($Data, $backup, $true)
+    $allBackup = Join-Path $Root '.git\all_stocks.json.previous'
+    $hadAll = Test-Path -LiteralPath $AllData
+    if ($hadAll) { [System.IO.File]::Copy($AllData, $allBackup, $true) }
     try {
         if (-not (Test-Path -LiteralPath $Python)) {
             $Python = (Get-Command python.exe -ErrorAction Stop).Source
@@ -134,19 +182,30 @@ try {
             }
         }
         if ($old.dividends -and -not $new.dividends) { throw '缺少配息資料。' }
-        Log ('資料檢查通過：資料日 ' + $new.data_date + '，2330 收盤 ' + $new.stocks.'2330'.close)
+        if ($null -eq $new.market.taiex.close -or [double]$new.market.taiex.close -le 0) { throw '缺少加權指數收盤。' }
+        if ($null -eq $new.alerts) { throw '缺少 alerts 物件。' }
+        if (-not (Test-Path -LiteralPath $AllData)) { throw '缺少 all_stocks.json。' }
+        $all = ReadData $AllData
+        if (-not $all.data_date) { throw 'all_stocks.json 缺少 data_date。' }
+        if ($null -eq $all.count -or [int]$all.count -lt 1000) { throw ('all_stocks.json 檔數太少：' + $all.count) }
+        Log ('資料檢查通過：資料日 ' + $new.data_date + '，2330 收盤 ' + $new.stocks.'2330'.close + '，全市場 ' + $all.count + ' 檔')
     } catch {
         [System.IO.File]::Copy($backup, $Data, $true)
-        Log '未發布新資料，已還原本機上一份 data.json。'
+        if ($hadAll) { [System.IO.File]::Copy($allBackup, $AllData, $true) }
+        elseif (Test-Path -LiteralPath $AllData) { Remove-Item -LiteralPath $AllData -Force }
+        Log '未發布新資料，已還原本機上一份 data.json 與 all_stocks.json。'
         throw
     }
 
-    if ([System.IO.File]::ReadAllText($backup, $Utf8) -ne [System.IO.File]::ReadAllText($Data, $Utf8)) {
-        [void](RunGit 'add -- data.json')
+    SendLineAlert $new
+
+    $allChanged = (-not $hadAll) -or ([System.IO.File]::ReadAllText($allBackup, $Utf8) -ne [System.IO.File]::ReadAllText($AllData, $Utf8))
+    if ($allChanged -or [System.IO.File]::ReadAllText($backup, $Utf8) -ne [System.IO.File]::ReadAllText($Data, $Utf8)) {
+        [void](RunGit 'add -- data.json all_stocks.json')
         $date = Get-Date -Format 'yyyy-MM-dd'
-        [void](RunGit ('commit --only -m "資料更新 ' + $date + '" -- data.json'))
+        [void](RunGit ('commit --only -m "資料更新 ' + $date + '" -- data.json all_stocks.json'))
     } else {
-        [void](RunGit 'checkout -- data.json')
+        [void](RunGit 'checkout -- data.json all_stocks.json')
         Log '除了產生時間之外，資料沒有變更。'
     }
 

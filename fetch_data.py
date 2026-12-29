@@ -7,11 +7,14 @@
 - 三大法人：TWSE RWD T86（股 → 張 /1000）
 - 近四季 EPS：FinMind TaiwanStockFinancialStatements
 - ETF 配息：TWSE OpenAPI TWT48U_ALL（預告）＋ TWSE RWD TWT49U（已除息）＋ FinMind TaiwanStockDividend（發放日）
+- 全市場快照（all_stocks.json）：TWSE RWD MI_INDEX ALLBUT0999 + BWIBBU_d + TWT49U；TPEx RWD 上櫃行情 + 本益比
+- 大盤／類股：TWSE RWD MI_INDEX；櫃買指數：TPEx RWD inx
 抓不到的欄位一律 null，絕不補假數字。用法：python3 fetch_data.py   （自我測試：--test）
 """
 import datetime as dt
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -29,6 +32,7 @@ if sys.platform == "win32":
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
 OUT = os.path.join(HERE, "data.json")
+ALL_OUT = os.path.join(HERE, "all_stocks.json")
 TZ = dt.timezone(dt.timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (tw-stock-app data pipeline)"}
 
@@ -231,8 +235,19 @@ def institutional(dates):
                   "foreign_5d_lots": lots(sum(x[0] for x in days)),
                   "trust_5d_lots": lots(sum(x[1] for x in days)),
                   "dealer_5d_lots": lots(sum(x[2] for x in days)),
-                  "days_counted": len(days)}
+                  "days_counted": len(days), "foreign_streak": streak([x[0] for x in days])}
     return out
+
+
+def streak(vals):
+    """新→舊的外資買賣超；回傳連續同向天數（買超正、賣超負，0 張中斷）。"""
+    n, sign = 0, 0
+    for v in vals:
+        s = (v > 0) - (v < 0)
+        if s == 0 or (sign and s != sign):
+            break
+        sign, n = s, n + 1
+    return n * sign
 
 
 def valuation(date):
@@ -242,7 +257,7 @@ def valuation(date):
     f = j["fields"]
     pi, yi = f.index("本益比"), f.index("殖利率(%)")
     sources.add("TWSE RWD BWIBBU_d")
-    return {r[0]: (num(r[pi]), num(r[yi])) for r in j["data"] if r[0] in NAMES}
+    return {r[0]: (num(r[pi]) or None, num(r[yi])) for r in j["data"]}  # 本益比 0 = 虧損無意義 → null
 
 
 def ex_dividends(end):
@@ -251,10 +266,20 @@ def ex_dividends(end):
     j = twse("exRight/TWT49U", startDate=start.strftime("%Y%m%d"), endDate=end.strftime("%Y%m%d"))
     out = {}
     for r in j.get("data", []):
-        if r[1] in NAMES and r[6] == "息":
+        if r[6] == "息":
             out.setdefault(r[1], []).append((roc(r[0]).isoformat(), num(r[5])))
+        elif r[6] == "權息":  # 「權值+息值」混合股票股利，無法拆出現金部分 → 記 None，加總時整檔改 null
+            out.setdefault(r[1], []).append((roc(r[0]).isoformat(), None))
     sources.add("TWSE RWD TWT49U")
     return {k: sorted(v) for k, v in out.items()}
+
+
+def trailing_div(events, data_date):
+    """近 12 個月現金股利合計與次數；有無法拆出的權息事件 → 合計為 None（不猜）。"""
+    year_ago = (dt.date.fromisoformat(data_date) - dt.timedelta(days=365)).isoformat()
+    cash = [c for d, c in events if year_ago < d <= data_date]
+    total = None if (not cash or None in cash) else round(sum(cash), 4)
+    return total, len(cash)
 
 
 def frequency(n):
@@ -278,7 +303,7 @@ def dividend_calendar(data_date, exdiv):
     for t, name in CATALOG:
         if not is_etf(t):
             continue
-        past = exdiv.get(t, [])
+        past = [x for x in exdiv.get(t, []) if x[1] is not None]
         e = {"ticker": t, "name": name, "ex_date": None, "pay_date": None, "cash_dividend": None,
              "frequency": frequency(sum(1 for d, _ in past if d > year_ago)), "status": "待公告"}
         if t in upcoming:
@@ -299,6 +324,117 @@ def dividend_calendar(data_date, exdiv):
                 print(f"  FinMind 配息 {t} 失敗：{ex}", file=sys.stderr)
         out.append(e)
     return out
+
+
+# ---------- 全市場快照 / 大盤類股 ----------
+VALID = re.compile(r"^(?:[1-9]\d{3}|00\d{2,4}[A-Z]?)$")  # 一般股（含 KY）、00 開頭 ETF；排除權證、特別股、ETN
+# 綜合型、槓桿反向指數不算產業類股
+NOT_SECTOR = ("電子工業類指數", "化學生技醫療類指數", "水泥窯製類指數", "塑膠化工類指數", "機電類指數")
+
+
+def idx_item(name, close, chg):
+    prev = close - chg if close is not None and chg is not None else None
+    return {"name": name, "short_name": name.replace("類指數", "").replace("發行量加權股價指數", "加權指數"),
+            "close": close, "change": chg, "change_pct": round(chg / prev * 100, 2) if prev else None}
+
+
+def twse_market(date):
+    """MI_INDEX ALLBUT0999：回傳 (market 物件, 上市個股/ETF 行情 list)。"""
+    j = twse("afterTrading/MI_INDEX", date=date.replace("-", ""), type="ALLBUT0999")
+    if j.get("stat") != "OK" or j.get("date") != date.replace("-", ""):
+        raise RuntimeError(f"MI_INDEX {date}: {j.get('stat')} {j.get('date')}")
+    sources.add("TWSE RWD MI_INDEX")
+    signed = lambda sign, v: None if v is None or ("+" not in sign and "-" not in sign and v != 0) else (-v if "-" in sign else v)
+    taiex, sectors, quotes = None, [], []
+    for tb in j["tables"]:
+        f = tb.get("fields") or []
+        if f[:1] == ["指數"] and "臺灣證券交易所" in (tb.get("title") or ""):
+            for r in tb["data"]:
+                close, chg = num(r[1]), signed(r[2], num(r[3]))
+                if r[0] == "發行量加權股價指數":
+                    taiex = idx_item(r[0], close, chg)
+                elif r[0].endswith("類指數") and r[0] not in NOT_SECTOR and close is not None and chg is not None:
+                    sectors.append(idx_item(r[0], close, chg))
+        elif f[:2] == ["證券代號", "證券名稱"] and "收盤價" in f:
+            ci, si, di, vi = f.index("收盤價"), f.index("漲跌(+/-)"), f.index("漲跌價差"), f.index("成交股數")
+            for r in tb["data"]:
+                if VALID.match(r[0]):
+                    c = num(r[ci])
+                    sign = r[si]
+                    chg = None if "X" in sign else signed(sign, num(r[di]))
+                    quotes.append((r[0], r[1].strip(), c, chg, num(r[vi])))
+    sectors.sort(key=lambda x: x["change_pct"])
+    market = {"date": date, "taiex": taiex, "tpex": None,
+              "sectors_top": sectors[::-1][:3], "sectors_bottom": sectors[:3]}
+    return market, quotes
+
+
+def tpex_rwd(path, date, **params):
+    time.sleep(0.5)
+    return get_json("https://www.tpex.org.tw/www/zh-tw/" + path,
+                    {"date": date.replace("-", "/"), "response": "json", **params})
+
+
+def tpex_index(date):
+    j = tpex_rwd("indexInfo/inx", date)
+    for r in (j.get("tables") or [{}])[0].get("data", []):
+        if r[0] == date.replace("-", "/"):
+            sources.add("TPEx RWD 櫃買指數")
+            return dict(idx_item("櫃買指數", num(r[4]), num(r[5])), short_name="櫃買指數")
+    return None
+
+
+def tpex_quotes(date):
+    """上櫃行情 + 本益比/每股股利/殖利率；日期須等於 data_date。"""
+    q = tpex_rwd("afterTrading/otc", date, type="EW")
+    pe = tpex_rwd("afterTrading/peQryDate", date)
+    if q.get("date") != date.replace("-", "") or not q.get("tables"):
+        raise RuntimeError(f"TPEx 行情日期 {q.get('date')} ≠ {date}")
+    pemap = {}
+    if pe.get("date") == date.replace("-", "") and pe.get("tables"):
+        for r in pe["tables"][0]["data"]:
+            pemap[r[0].strip()] = (num(r[2]) or None, num(r[3]), num(r[5]))
+    sources.update({"TPEx RWD 上櫃收盤行情", "TPEx RWD 上櫃本益比"})
+    out = []
+    for r in q["tables"][0]["data"]:
+        t = r[0].strip()
+        if VALID.match(t):
+            p, dps, y = pemap.get(t, (None, None, None))
+            out.append((t, r[1].strip(), num(r[2]), num(r[3]), num(r[7]), p, y, dps))
+    return out
+
+
+def all_item(t, n, m, c, chg, vol_shares, pe, yld, div12, cnt):
+    pct = round(chg / (c - chg) * 100, 2) if c is not None and chg is not None and c != chg else None
+    return {"t": t, "n": n, "m": m, "e": is_etf(t), "c": c, "chg": chg, "pct": pct,
+            "vol": round(vol_shares / 1000) if vol_shares is not None else None,
+            "pe": pe, "yld": yld, "div12m": div12, "div_cnt": cnt}
+
+
+def build_all(data_date, twse_q, val, exdiv, tpex_q):
+    items = []
+    for t, n, c, chg, vol in twse_q:
+        if c is None:
+            continue  # 當日無成交、無收盤價
+        div12, cnt = trailing_div(exdiv.get(t, []), data_date)
+        pe, yld = val.get(t, (None, None))
+        if is_etf(t):
+            pe, yld = None, (round(div12 / c * 100, 2) if div12 else None)
+        items.append(all_item(t, n, "TWSE", c, chg, vol, pe, yld, div12, cnt))
+    for t, n, c, chg, vol, pe, yld, dps in tpex_q:
+        if c is None:
+            continue
+        has = dps is not None and dps > 0
+        items.append(all_item(t, n, "TPEx", c, chg, vol, pe, yld, round(dps, 4) if has else None, 1 if has else 0))
+    return {"generated_at": dt.datetime.now(TZ).isoformat(timespec="seconds"), "data_date": data_date,
+            "count": len(items), "items": items}
+
+
+def write_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)  # 原子寫入，失敗不會留下半個檔案
 
 
 # ---------- 主程式 ----------
@@ -323,18 +459,40 @@ def build_stock(t, bars, val, inst, exdiv, data_date):
             eps = None
     kline = [dict(b, ma5=ma5[i], ma20=ma20[i], ma60=ma60[i]) for i, b in enumerate(bars)][-KLINE_DAYS:]
     ins = inst.get(t)
+    div12, div_n = trailing_div(exdiv.get(t, []), data_date)
+    newly = (ma60[-1] is not None and ma60[-2] is not None
+             and close < ma60[-1] and prev["close"] >= ma60[-2])
+    chg_pct = round((close / prev["close"] - 1) * 100, 2)
     return {
         "ticker": t, "name": NAMES[t], "is_etf": is_etf(t), "market": "TWSE",
         "close": close, "prev_close": prev["close"],
         "change": round(close - prev["close"], 2),
-        "change_pct": round((close / prev["close"] - 1) * 100, 2),
+        "change_pct": chg_pct,
         "volume_lots": last["volume_lots"], "pe": pe, "yield_pct": yld,
         "foreign_5d_lots": ins["foreign_5d_lots"] if ins else None,
         "ma20": ma20[-1], "ma60": ma60[-1],
         "below_ma60": (close < ma60[-1]) if ma60[-1] is not None else None,
         "institutional": ins, "eps_quarters": eps, "kline": kline,
         "backtest": backtest(dates, closes, ma5, ma20),
+        "trailing_12m_dividend": div12, "trailing_12m_div_count": div_n,
+        "newly_below_ma60": newly,
+        "summary_line": summary_line(ins, close, ma60[-1], newly, chg_pct),
     }
+
+
+def summary_line(ins, close, ma60, newly, pct):
+    """純描述的一句話：外資動向＋季線位置＋今日漲跌。不含任何建議或預測。"""
+    parts = []
+    streak = (ins or {}).get("foreign_streak")
+    if streak and abs(streak) >= 2:
+        parts.append(f"外資連 {abs(streak)} 日{'買超' if streak > 0 else '賣超'}")
+    elif ins and ins.get("foreign_5d_lots") is not None:
+        f5 = ins["foreign_5d_lots"]
+        parts.append(f"近 {ins['days_counted']} 日外資淨{'買超' if f5 >= 0 else '賣超'} {abs(f5):,} 張")
+    if ma60 is not None:
+        parts.append("今日新跌破季線" if newly else "股價站穩季線上方" if close >= ma60 else "股價位於季線下方")
+    parts.append(f"今日收漲 {pct}%" if pct > 0 else f"今日收跌 {abs(pct)}%" if pct < 0 else "今日平盤")
+    return "，".join(parts)
 
 
 def main():
@@ -357,6 +515,17 @@ def main():
     last5 = [b["date"] for b in hist["2330"][-5:]][::-1]
     inst = institutional(last5)
     exdiv = ex_dividends(dt.date.fromisoformat(data_date))
+    print("大盤 / 類股 / 全市場")
+    market, twse_q = twse_market(data_date)
+    try:
+        market["tpex"] = tpex_index(data_date)
+    except Exception as e:
+        print(f"  櫃買指數失敗：{e}", file=sys.stderr)
+    try:
+        tpex_q = tpex_quotes(data_date)
+    except Exception as e:
+        print(f"  上櫃行情失敗：{e}", file=sys.stderr)
+        tpex_q = []
 
     stocks = {}
     for t, _ in CATALOG:
@@ -369,13 +538,23 @@ def main():
         "catalog_order": [t for t, _ in CATALOG],
         "stocks": stocks,
         "dividends": dividend_calendar(data_date, exdiv),
+        "market": market,
+        "alerts": alerts(data_date, stocks),
     }
     out["sources"] = sorted(sources)
-    tmp = OUT + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, OUT)  # 原子寫入，失敗不會留下半個檔案
-    print(f"完成：{OUT}（資料日 {data_date}）")
+    all_stocks = build_all(data_date, twse_q, val, exdiv, tpex_q)
+    write_json(ALL_OUT, all_stocks)
+    write_json(OUT, out)
+    print(f"完成：{OUT}（資料日 {data_date}）；{ALL_OUT} 共 {all_stocks['count']} 檔")
+
+
+def alerts(data_date, stocks):
+    wl = [stocks[t] for t, _ in DEFAULT]
+    return {"date": data_date,
+            "newly_below_ma60": [{"ticker": s["ticker"], "name": s["name"], "close": s["close"], "ma60": s["ma60"],
+                                  "change_pct": s["change_pct"]} for s in wl if s["newly_below_ma60"]],
+            "below_ma60_watchlist": [{"ticker": s["ticker"], "name": s["name"], "close": s["close"],
+                                      "ma60": s["ma60"]} for s in wl if s["below_ma60"]]}
 
 
 def selftest():
@@ -389,6 +568,14 @@ def selftest():
     # t=2: sig(ma5[1]>ma20[1])=T r=+10% ; t=3: sig[2]=T r=+9.09% ; t=4: sig[3]=F 空手
     assert bt["ma_strategy"]["total_return_pct"] == 20.0 and bt["ma_strategy"]["trades"] == 1
     assert bt["buy_and_hold"]["total_return_pct"] == -40.0 and bt["buy_and_hold"]["max_drawdown_pct"] == -50.0
+    assert streak([5, 3, -1, 2]) == 2 and streak([-1, -2, -3]) == -3 and streak([0, 5]) == 0
+    assert trailing_div([("2026-01-05", 1.0), ("2026-06-01", 2.5)], "2026-12-29") == (3.5, 2)
+    assert trailing_div([("2026-06-01", None), ("2026-07-01", 1.0)], "2026-12-29") == (None, 2)
+    assert trailing_div([("2025-12-01", 1.0)], "2026-12-29") == (None, 0)
+    assert VALID.match("2330") and VALID.match("00878") and VALID.match("00631L") and VALID.match("00400A")
+    assert not VALID.match("030001") and not VALID.match("2881A") and not VALID.match("020011")
+    assert summary_line({"foreign_streak": 3, "foreign_5d_lots": 10, "days_counted": 5}, 90, 100, True, -1.5) \
+        == "外資連 3 日買超，今日新跌破季線，今日收跌 1.5%"
     assert frequency(12) == "月配" and frequency(4) == "季配" and frequency(2) == "半年配"
     print("selftest OK")
 

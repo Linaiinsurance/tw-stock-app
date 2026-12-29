@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f1012" />
+  <meta name="theme-color" content="#0b0e14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>台股分析</title>
+  <title>台股分析 · 林會長的AI教室</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -23,6 +23,7 @@
         </div>
       </div>
       <div class="header-sub">
+        <span class="header-brand-sub">林會長的AI教室</span>
         <span id="last-updated" class="updated-time tabular-nums">更新時間 —</span>
       </div>
     </header>
@@ -52,7 +53,7 @@
         aria-selected="false"
         data-tab="dividends"
         id="tab-btn-dividends"
-      >配息行事曆</button>
+      >存股配息</button>
       <div class="tab-indicator" id="tab-indicator" aria-hidden="true"></div>
     </nav>
 
@@ -60,6 +61,17 @@
     <main class="app-main" id="app-main">
       <!-- Loading Skeleton -->
       <section id="loading-state" class="state-container" aria-label="資料載入中">
+        <div class="skeleton-card">
+          <div class="skeleton-row">
+            <div class="skeleton-bar w-28 h-5"></div>
+            <div class="skeleton-bar w-24 h-5"></div>
+          </div>
+          <div class="skeleton-metrics">
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+          </div>
+        </div>
         <div class="skeleton-header">
           <div class="skeleton-bar w-36 h-4"></div>
           <div class="skeleton-bar w-24 h-7 rounded-pill"></div>
@@ -86,17 +98,6 @@
             <div class="skeleton-bar h-8"></div>
           </div>
         </div>
-        <div class="skeleton-card">
-          <div class="skeleton-row">
-            <div class="skeleton-bar w-36 h-5"></div>
-            <div class="skeleton-bar w-20 h-6"></div>
-          </div>
-          <div class="skeleton-metrics">
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-            <div class="skeleton-bar h-8"></div>
-          </div>
-        </div>
       </section>
 
       <!-- Error State -->
@@ -116,10 +117,23 @@
         role="tabpanel"
         aria-labelledby="tab-btn-watchlist"
       >
+        <!-- Market & Sectors Top Card -->
+        <div id="market-card-container" class="market-card-container"></div>
+
+        <!-- 60MA Breakdown Alert Banner -->
+        <div id="ma60-alert-container" class="ma60-alert-container"></div>
+
+        <!-- Watchlist Toolbar -->
         <div class="section-toolbar">
           <div class="section-count" id="watchlist-count">自選標的 · 0 檔</div>
-          <button type="button" id="open-manage-btn" class="btn-gold-outline">＋ 管理自選</button>
+          <div class="toolbar-actions">
+            <button type="button" id="quick-search-btn" class="btn-subtle-pill" aria-label="搜尋全市場台股與 ETF">
+              <span class="search-icon" aria-hidden="true">⌕</span> 搜尋全市場
+            </button>
+            <button type="button" id="open-manage-btn" class="btn-gold-outline">＋ 管理自選</button>
+          </div>
         </div>
+
         <div id="watchlist-cards" class="card-stack"></div>
       </section>
 
@@ -139,8 +153,11 @@
           <!-- Hero Summary Card -->
           <article class="card hero-card" id="analysis-hero"></article>
 
+          <!-- Snapshot Notice (for non-featured stocks when FinMind unavailable) -->
+          <article class="card snapshot-notice-card is-hidden" id="snapshot-notice"></article>
+
           <!-- K-Line Chart Card -->
-          <article class="card chart-card">
+          <article class="card chart-card" id="chart-card">
             <div class="chart-card-head">
               <div class="chart-legend">
                 <span class="legend-item legend-kline">K線</span>
@@ -155,11 +172,15 @@
             <div id="chart-crosshair-bar" class="crosshair-bar tabular-nums"></div>
             <div class="chart-canvas-wrap" id="chart-canvas-wrap">
               <canvas id="kline-canvas" aria-label="個股K線圖"></canvas>
+              <div id="chart-loading-overlay" class="chart-loading-overlay is-hidden">
+                <span class="chart-spinner" aria-hidden="true"></span>
+                <span>正在載入近期 K 線資料…</span>
+              </div>
             </div>
           </article>
 
           <!-- Institutional Investors Card -->
-          <article class="card inst-card">
+          <article class="card inst-card" id="inst-card">
             <div class="card-head">
               <div class="card-title-group">
                 <h2 class="card-title">三大法人買賣超</h2>
@@ -174,7 +195,7 @@
           </article>
 
           <!-- Quarterly EPS Card -->
-          <article class="card eps-card">
+          <article class="card eps-card" id="eps-card">
             <div class="card-head">
               <div class="card-title-group">
                 <h2 class="card-title">近四季 EPS</h2>
@@ -185,7 +206,7 @@
           </article>
 
           <!-- Strategy Backtest Card -->
-          <article class="card backtest-card">
+          <article class="card backtest-card" id="backtest-card">
             <div class="card-head">
               <div class="card-title-group">
                 <h2 class="card-title">策略回測（近一年）</h2>
@@ -199,15 +220,87 @@
         </div>
       </section>
 
-      <!-- TAB 3: 配息行事曆 -->
+      <!-- TAB 3: 存股配息（配息試算 + 配息行事曆） -->
       <section
         id="panel-dividends"
         class="tab-panel is-hidden"
         role="tabpanel"
         aria-labelledby="tab-btn-dividends"
       >
+        <!-- Dividend Calculator Card -->
+        <article class="card calc-card" id="dividend-calculator">
+          <div class="card-head calc-card-head">
+            <div class="card-title-group">
+              <h2 class="card-title">存股配息試算</h2>
+              <span class="card-subtitle">依過去一年實際現金配息試算</span>
+            </div>
+            <span class="gold-badge-sm" id="calc-div-badge">近一年配息</span>
+          </div>
+
+          <!-- Searchable Stock Picker -->
+          <div class="calc-field">
+            <label class="calc-label" for="calc-stock-search">選擇標的（支援全台股與 ETF）</label>
+            <div class="calc-picker-wrap">
+              <div class="calc-selected-bar" id="calc-selected-bar"></div>
+              <div class="search-input-wrap calc-search-wrap">
+                <span class="search-input-icon" aria-hidden="true">⌕</span>
+                <input
+                  type="text"
+                  id="calc-stock-search"
+                  class="search-input"
+                  placeholder="搜尋代號或名稱切換標的，例如 00878、00919、2330..."
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="button" id="calc-search-clear" class="search-clear-btn is-hidden" aria-label="清除搜尋">✕</button>
+              </div>
+              <div id="calc-search-results" class="calc-search-dropdown is-hidden" role="listbox" aria-label="試算標的搜尋結果"></div>
+            </div>
+            <div id="calc-popular-chips" class="calc-quick-tickers" aria-label="常用試算標的"></div>
+          </div>
+
+          <!-- Quantity & Unit -->
+          <div class="calc-field">
+            <div class="calc-label-row">
+              <label class="calc-label" for="calc-qty-input">持有數量</label>
+              <div class="segmented-control" id="calc-unit-toggle" role="group" aria-label="數量單位">
+                <button type="button" class="seg-btn is-active" data-unit="lots">張（1張=1,000股）</button>
+                <button type="button" class="seg-btn" data-unit="shares">股</button>
+              </div>
+            </div>
+            <div class="calc-input-row">
+              <input
+                type="number"
+                id="calc-qty-input"
+                class="calc-qty-input tabular-nums"
+                value="10"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                aria-label="輸入持有數量"
+              />
+              <span id="calc-qty-unit-suffix" class="calc-qty-suffix">張</span>
+            </div>
+            <div class="calc-preset-chips" id="calc-preset-chips" role="group" aria-label="快速張數選擇">
+              <button type="button" class="preset-chip" data-lots="1">1張</button>
+              <button type="button" class="preset-chip" data-lots="5">5張</button>
+              <button type="button" class="preset-chip is-active" data-lots="10">10張</button>
+              <button type="button" class="preset-chip" data-lots="50">50張</button>
+            </div>
+          </div>
+
+          <!-- Live Outputs -->
+          <div id="calc-results" class="calc-results"></div>
+
+          <p class="calc-disclaimer">依過去一年實際配息估算，未來不保證</p>
+        </article>
+
+        <!-- Dividend Calendar Section -->
+        <div class="section-divider-head">
+          <h2 class="section-heading">ETF 配息行事曆</h2>
+        </div>
         <div class="section-toolbar">
-          <div class="section-count" id="dividends-count">配息行事曆 · 0 檔</div>
+          <div class="section-count" id="dividends-count">ETF 配息 · 0 檔</div>
           <label class="toggle-pill" for="show-all-etfs-toggle">
             <input type="checkbox" id="show-all-etfs-toggle" />
             <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -218,10 +311,28 @@
       </section>
     </main>
 
-    <!-- Footer -->
+    <!-- Footer with CTA Card -->
     <footer class="app-footer">
-      <p class="footer-disclaimer">只整理公開資料，不提供買賣建議、不下單</p>
-      <p class="footer-brand">林會長的AI教室</p>
+      <div class="cta-footer-card">
+        <div class="cta-eyebrow">林會長的AI教室</div>
+        <h2 class="cta-title">想把 AI 用在理財與工作上？</h2>
+        <p class="cta-subtitle">免費工具、教學文章與一對一交流</p>
+        <div class="cta-actions">
+          <a
+            href="https://lin.ee/83n7i1w"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cta-btn-primary"
+          >加入 LINE 好友</a>
+          <a
+            href="https://linaiclassroom.pages.dev/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cta-btn-outline"
+          >林會長的AI教室</a>
+        </div>
+      </div>
+      <p class="footer-disclaimer">只整理公開資料，不提供買賣建議、不下單 · 林會長的AI教室</p>
     </footer>
   </div>
 
@@ -240,6 +351,21 @@
           <button type="button" id="reset-watchlist-btn" class="btn-text-muted">重設預設</button>
           <button type="button" id="close-manage-btn" class="btn-gold-solid">完成</button>
         </div>
+      </div>
+      <div class="modal-search-bar">
+        <div class="search-input-wrap">
+          <span class="search-input-icon" aria-hidden="true">⌕</span>
+          <input
+            type="text"
+            id="modal-search-input"
+            class="search-input"
+            placeholder="輸入代號或名稱，例如 2330、台積電、00878..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="modal-search-clear" class="search-clear-btn is-hidden" aria-label="清除搜尋">✕</button>
+        </div>
+        <div id="modal-search-meta" class="modal-search-meta tabular-nums"></div>
       </div>
       <div id="catalog-list" class="catalog-list"></div>
     </div>
