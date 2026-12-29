@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1012" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>台股分析</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-wrap">
+          <span class="brand-accent-bar" aria-hidden="true"></span>
+          <h1 class="brand-title">台股分析</h1>
+        </div>
+        <div class="header-meta">
+          <span id="data-date-badge" class="date-badge tabular-nums">資料日期 —</span>
+        </div>
+      </div>
+      <div class="header-sub">
+        <span id="last-updated" class="updated-time tabular-nums">更新時間 —</span>
+      </div>
+    </header>
+
+    <!-- Sticky Navigation Tabs -->
+    <nav class="tab-nav" role="tablist" aria-label="主要功能頁籤">
+      <button
+        type="button"
+        class="tab-btn is-active"
+        role="tab"
+        aria-selected="true"
+        data-tab="watchlist"
+        id="tab-btn-watchlist"
+      >自選股</button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        data-tab="analysis"
+        id="tab-btn-analysis"
+      >個股分析</button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        data-tab="dividends"
+        id="tab-btn-dividends"
+      >配息行事曆</button>
+      <div class="tab-indicator" id="tab-indicator" aria-hidden="true"></div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="app-main" id="app-main">
+      <!-- Loading Skeleton -->
+      <section id="loading-state" class="state-container" aria-label="資料載入中">
+        <div class="skeleton-header">
+          <div class="skeleton-bar w-36 h-4"></div>
+          <div class="skeleton-bar w-24 h-7 rounded-pill"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-row">
+            <div class="skeleton-bar w-32 h-5"></div>
+            <div class="skeleton-bar w-24 h-6"></div>
+          </div>
+          <div class="skeleton-metrics">
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-row">
+            <div class="skeleton-bar w-28 h-5"></div>
+            <div class="skeleton-bar w-24 h-6"></div>
+          </div>
+          <div class="skeleton-metrics">
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-row">
+            <div class="skeleton-bar w-36 h-5"></div>
+            <div class="skeleton-bar w-20 h-6"></div>
+          </div>
+          <div class="skeleton-metrics">
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+            <div class="skeleton-bar h-8"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error State -->
+      <section id="error-state" class="state-container is-hidden" role="alert">
+        <div class="error-card">
+          <div class="error-icon" aria-hidden="true">!</div>
+          <h2 class="error-title">無法載入市場資料</h2>
+          <p id="error-detail" class="error-desc">請檢查網路連線或稍後再試。</p>
+          <button type="button" id="retry-btn" class="btn-gold-outline">重新載入</button>
+        </div>
+      </section>
+
+      <!-- TAB 1: 自選股 -->
+      <section
+        id="panel-watchlist"
+        class="tab-panel is-hidden"
+        role="tabpanel"
+        aria-labelledby="tab-btn-watchlist"
+      >
+        <div class="section-toolbar">
+          <div class="section-count" id="watchlist-count">自選標的 · 0 檔</div>
+          <button type="button" id="open-manage-btn" class="btn-gold-outline">＋ 管理自選</button>
+        </div>
+        <div id="watchlist-cards" class="card-stack"></div>
+      </section>
+
+      <!-- TAB 2: 個股分析 -->
+      <section
+        id="panel-analysis"
+        class="tab-panel is-hidden"
+        role="tabpanel"
+        aria-labelledby="tab-btn-analysis"
+      >
+        <!-- Stock Selector Chips -->
+        <div class="selector-wrap">
+          <div id="stock-selector" class="chip-scroller" role="listbox" aria-label="選擇分析標的"></div>
+        </div>
+
+        <div id="analysis-content" class="analysis-stack">
+          <!-- Hero Summary Card -->
+          <article class="card hero-card" id="analysis-hero"></article>
+
+          <!-- K-Line Chart Card -->
+          <article class="card chart-card">
+            <div class="chart-card-head">
+              <div class="chart-legend">
+                <span class="legend-item legend-kline">K線</span>
+                <span class="legend-item"><i class="dot dot-ma20"></i>20MA</span>
+                <span class="legend-item"><i class="dot dot-ma60"></i>60MA(季線)</span>
+              </div>
+              <div class="segmented-control" id="kline-range-toggle" role="group" aria-label="K線區間">
+                <button type="button" class="seg-btn is-active" data-range="3m">近3月</button>
+                <button type="button" class="seg-btn" data-range="6m">近6月</button>
+              </div>
+            </div>
+            <div id="chart-crosshair-bar" class="crosshair-bar tabular-nums"></div>
+            <div class="chart-canvas-wrap" id="chart-canvas-wrap">
+              <canvas id="kline-canvas" aria-label="個股K線圖"></canvas>
+            </div>
+          </article>
+
+          <!-- Institutional Investors Card -->
+          <article class="card inst-card">
+            <div class="card-head">
+              <div class="card-title-group">
+                <h2 class="card-title">三大法人買賣超</h2>
+                <span id="inst-date-label" class="card-subtitle tabular-nums"></span>
+              </div>
+              <div class="segmented-control" id="inst-range-toggle" role="group" aria-label="法人統計區間">
+                <button type="button" class="seg-btn is-active" data-inst="1d">當日</button>
+                <button type="button" class="seg-btn" data-inst="5d">近5日</button>
+              </div>
+            </div>
+            <div id="inst-grid" class="inst-grid"></div>
+          </article>
+
+          <!-- Quarterly EPS Card -->
+          <article class="card eps-card">
+            <div class="card-head">
+              <div class="card-title-group">
+                <h2 class="card-title">近四季 EPS</h2>
+                <span class="card-subtitle">單位：元</span>
+              </div>
+            </div>
+            <div id="eps-body"></div>
+          </article>
+
+          <!-- Strategy Backtest Card -->
+          <article class="card backtest-card">
+            <div class="card-head">
+              <div class="card-title-group">
+                <h2 class="card-title">策略回測（近一年）</h2>
+                <span id="backtest-period" class="card-subtitle tabular-nums"></span>
+              </div>
+            </div>
+            <p class="backtest-rule">規則：5MA &gt; 20MA 持有，否則空手 vs 一直抱著</p>
+            <div id="backtest-body"></div>
+            <p class="card-footnote">未計手續費與稅，過去績效不代表未來</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 3: 配息行事曆 -->
+      <section
+        id="panel-dividends"
+        class="tab-panel is-hidden"
+        role="tabpanel"
+        aria-labelledby="tab-btn-dividends"
+      >
+        <div class="section-toolbar">
+          <div class="section-count" id="dividends-count">配息行事曆 · 0 檔</div>
+          <label class="toggle-pill" for="show-all-etfs-toggle">
+            <input type="checkbox" id="show-all-etfs-toggle" />
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-label">顯示全部 ETF</span>
+          </label>
+        </div>
+        <div id="dividends-list" class="card-stack"></div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p class="footer-disclaimer">只整理公開資料，不提供買賣建議、不下單</p>
+      <p class="footer-brand">林會長的AI教室</p>
+    </footer>
+  </div>
+
+  <!-- Watchlist Management Bottom Sheet Modal -->
+  <div id="watchlist-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-handle-wrap" aria-hidden="true">
+        <span class="modal-handle"></span>
+      </div>
+      <div class="modal-head">
+        <div>
+          <h2 id="modal-title" class="modal-title">管理自選股</h2>
+          <p id="modal-subtitle" class="modal-subtitle tabular-nums">已選 0 檔</p>
+        </div>
+        <div class="modal-head-actions">
+          <button type="button" id="reset-watchlist-btn" class="btn-text-muted">重設預設</button>
+          <button type="button" id="close-manage-btn" class="btn-gold-solid">完成</button>
+        </div>
+      </div>
+      <div id="catalog-list" class="catalog-list"></div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

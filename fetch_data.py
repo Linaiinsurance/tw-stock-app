@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""台股分析 App 資料管線：抓 100% 真實公開資料，寫出 data.json。
+
+來源：
+- 日 K（OHLCV）：TWSE RWD STOCK_DAY（官方，逐月）；失敗才退回 Yahoo Finance chart API
+- 本益比／殖利率：TWSE RWD BWIBBU_d（個股）；ETF 殖利率 = 近 12 個月現金配息（TWSE TWT49U）/ 收盤價
+- 三大法人：TWSE RWD T86（股 → 張 /1000）
+- 近四季 EPS：FinMind TaiwanStockFinancialStatements
+- ETF 配息：TWSE OpenAPI TWT48U_ALL（預告）＋ TWSE RWD TWT49U（已除息）＋ FinMind TaiwanStockDividend（發放日）
+抓不到的欄位一律 null，絕不補假數字。用法：python3 fetch_data.py   （自我測試：--test）
+"""
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = os.path.join(HERE, ".cache")
+OUT = os.path.join(HERE, "data.json")
+TZ = dt.timezone(dt.timedelta(hours=8))
+UA = {"User-Agent": "Mozilla/5.0 (tw-stock-app data pipeline)"}
+
+DEFAULT = [("2330", "台積電"), ("2317", "鴻海"), ("2454", "聯發科"), ("2881", "富邦金"),
+           ("0050", "元大台灣50"), ("00878", "國泰永續高股息"), ("00919", "群益台灣精選高息"),
+           ("00936", "台新永續高息中小")]
+EXTRA = [("2308", "台達電"), ("2382", "廣達"), ("2891", "中信金"), ("0056", "元大高股息"),
+         ("00929", "復華台灣科技優息"), ("00940", "元大台灣價值高息")]
+CATALOG = DEFAULT + EXTRA
+NAMES = dict(CATALOG)
+is_etf = lambda t: t.startswith("00")
+
+MONTHS = 16          # 抓 16 個月日 K，確保 1 年回測 + 60MA 暖身足夠
+BT_DAYS = 240        # 回測交易日數
+KLINE_DAYS = 130     # data.json 只留近 130 日
+sources = set()
+
+
+def get_json(url, params=None, tries=3):
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            if i == tries - 1:
+                raise
+            print(f"  retry {i + 1} {url[:90]}: {e}", file=sys.stderr)
+            time.sleep(3 * (i + 1))
+
+
+def num(s):
+    """TWSE 字串數字 → float；'--'、'-'、空白、N/A → None。"""
+    if s is None:
+        return None
+    s = str(s).replace(",", "").strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def roc(s):
+    """'115/12/29' 或 '115年12月29日' → date。"""
+    s = s.replace("年", "/").replace("月", "/").replace("日", "")
+    y, m, d = (int(x) for x in s.split("/"))
+    return dt.date(y + 1911, m, d)
+
+
+def twse(path, **params):
+    """TWSE RWD 呼叫，間隔 0.8 秒避免被擋 IP。"""
+    time.sleep(0.8)
+    return get_json("https://www.twse.com.tw/rwd/zh/" + path, {"response": "json", **params})
+
+
+# ---------- 日 K ----------
+def twse_history(ticker, today):
+    bars = {}
+    y, m = today.year, today.month
+    for _ in range(MONTHS):
+        ym = f"{y}{m:02d}"
+        cache = os.path.join(CACHE, f"{ticker}_{ym}.json")
+        done_month = (y, m) < (today.year, today.month)  # 過去月份不會再變，可快取
+        if done_month and os.path.exists(cache):
+            with open(cache) as f:
+                d = json.load(f)
+        else:
+            d = twse("afterTrading/STOCK_DAY", date=ym + "01", stockNo=ticker)
+            if d.get("stat") != "OK" and "沒有符合" not in str(d.get("stat")):
+                raise RuntimeError(f"STOCK_DAY {ticker} {ym}: {d.get('stat')}")
+            if done_month:
+                os.makedirs(CACHE, exist_ok=True)
+                with open(cache, "w") as f:
+                    json.dump(d, f, ensure_ascii=False)
+        for r in d.get("data", []):
+            o, h, l, c, v = num(r[3]), num(r[4]), num(r[5]), num(r[6]), num(r[1])
+            if None in (o, h, l, c, v):
+                continue  # 當日無成交
+            bars[roc(r[0])] = {"open": o, "high": h, "low": l, "close": c, "volume_lots": round(v / 1000)}
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    sources.add("TWSE RWD STOCK_DAY")
+    return [dict(date=k.isoformat(), **bars[k]) for k in sorted(bars)]
+
+
+def yahoo_history(ticker):
+    # shortcut: Yahoo 成交量約比 TWSE 少 8%（不含部分盤後交易），只在 TWSE 失敗時使用
+    d = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}.TW",
+                 {"range": "16mo", "interval": "1d"})["chart"]["result"][0]
+    q = d["indicators"]["quote"][0]
+    out = []
+    for i, ts in enumerate(d["timestamp"]):
+        vals = [q[k][i] for k in ("open", "high", "low", "close", "volume")]
+        if None in vals:
+            continue
+        o, h, l, c, v = vals
+        out.append({"date": dt.datetime.fromtimestamp(ts, TZ).date().isoformat(),
+                    "open": round(o, 2), "high": round(h, 2), "low": round(l, 2),
+                    "close": round(c, 2), "volume_lots": round(v / 1000)})
+    sources.add("Yahoo Finance chart API（備援）")
+    return out
+
+
+def sma(closes, n):
+    out, s = [], 0.0
+    for i, c in enumerate(closes):
+        s += c
+        if i >= n:
+            s -= closes[i - n]
+        out.append(round(s / n, 2) if i >= n - 1 else None)
+    return out
+
+
+def max_dd(equity):
+    peak, dd = equity[0], 0.0
+    for e in equity:
+        peak = max(peak, e)
+        dd = min(dd, e / peak - 1)
+    return round(dd * 100, 2)
+
+
+def backtest(dates, closes, ma5, ma20, days=BT_DAYS):
+    """第 t 日報酬只看 t-1 收盤訊號（無前視偏差）。用 days+1 個收盤價算 days 個日報酬。"""
+    start = len(closes) - days  # 第一個報酬日的 index
+    if start < 2 or ma20[start - 1] is None:
+        return None
+    eq_a, eq_b, trades, holding = [1.0], [1.0], 0, False
+    for t in range(start, len(closes)):
+        r = closes[t] / closes[t - 1] - 1
+        sig = ma5[t - 1] > ma20[t - 1]
+        if sig and not holding:
+            trades += 1
+        holding = sig
+        eq_a.append(eq_a[-1] * (1 + r if sig else 1))
+        eq_b.append(eq_b[-1] * (1 + r))
+    return {
+        "period_start": dates[start - 1], "period_end": dates[-1], "trading_days": days,
+        "ma_strategy": {"name": "5MA > 20MA 持有", "total_return_pct": round((eq_a[-1] - 1) * 100, 2),
+                        "max_drawdown_pct": max_dd(eq_a), "trades": trades},
+        "buy_and_hold": {"name": "一直抱著", "total_return_pct": round((eq_b[-1] - 1) * 100, 2),
+                         "max_drawdown_pct": max_dd(eq_b)},
+    }
+
+
+# ---------- 其他資料 ----------
+def finmind(dataset, ticker, start):
+    d = get_json("https://api.finmindtrade.com/api/v4/data",
+                 {"dataset": dataset, "data_id": ticker, "start_date": start})
+    if d.get("status") != 200:
+        raise RuntimeError(f"FinMind {dataset} {ticker}: {d.get('msg')}")
+    sources.add("FinMind API")
+    return d["data"]
+
+
+def eps_quarters(ticker):
+    rows = [r for r in finmind("TaiwanStockFinancialStatements", ticker,
+                               (dt.date.today() - dt.timedelta(days=600)).isoformat()) if r["type"] == "EPS"]
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    out = []
+    for r in rows[:4]:
+        d = dt.date.fromisoformat(r["date"])
+        out.append({"quarter": f"{d.year} Q{(d.month - 1) // 3 + 1}", "eps": r["value"]})
+    return out
+
+
+def institutional(dates):
+    """dates：最近 5 個交易日（新→舊）。回傳 {ticker: {...}}。"""
+    per_day = []
+    for d in dates:
+        try:
+            j = twse("fund/T86", date=d.replace("-", ""), selectType="ALLBUT0999")
+        except Exception as e:
+            print(f"  T86 {d} 失敗：{e}", file=sys.stderr)
+            continue
+        if j.get("stat") != "OK":
+            continue
+        f = j["fields"]
+        ix = lambda name: f.index(name)
+        fi, ffi, ti, di, toti = (ix("外陸資買賣超股數(不含外資自營商)"), ix("外資自營商買賣超股數"),
+                                 ix("投信買賣超股數"), ix("自營商買賣超股數"), ix("三大法人買賣超股數"))
+        rows = {}
+        for r in j["data"]:
+            t = r[0].strip()
+            if t in NAMES:
+                # 外資 = 外陸資（不含外資自營商）+ 外資自營商，與 TWSE 三大法人彙總一致；單位股
+                rows[t] = (num(r[fi]) + num(r[ffi]), num(r[ti]), num(r[di]), num(r[toti]))
+        per_day.append((d, rows))
+    sources.add("TWSE RWD T86")
+    out = {}
+    if not per_day:
+        return out
+    lots = lambda x: round(x / 1000)
+    for t in NAMES:
+        # 成功取得的 T86 報表中沒有該股 = 當日法人無買賣，真實為 0
+        days = [rows.get(t, (0, 0, 0, 0)) for _, rows in per_day]
+        out[t] = {"date": per_day[0][0], "foreign_lots": lots(days[0][0]), "trust_lots": lots(days[0][1]),
+                  "dealer_lots": lots(days[0][2]), "total_lots": lots(days[0][3]),
+                  "foreign_5d_lots": lots(sum(x[0] for x in days)),
+                  "trust_5d_lots": lots(sum(x[1] for x in days)),
+                  "dealer_5d_lots": lots(sum(x[2] for x in days)),
+                  "days_counted": len(days)}
+    return out
+
+
+def valuation(date):
+    j = twse("afterTrading/BWIBBU_d", date=date.replace("-", ""), selectType="ALL")
+    if j.get("stat") != "OK":
+        return {}
+    f = j["fields"]
+    pi, yi = f.index("本益比"), f.index("殖利率(%)")
+    sources.add("TWSE RWD BWIBBU_d")
+    return {r[0]: (num(r[pi]), num(r[yi])) for r in j["data"] if r[0] in NAMES}
+
+
+def ex_dividends(end):
+    """TWT49U 近 13 個月已除息現金股利：{ticker: [(ex_date, cash), ...]}（舊→新）。"""
+    start = end - dt.timedelta(days=400)
+    j = twse("exRight/TWT49U", startDate=start.strftime("%Y%m%d"), endDate=end.strftime("%Y%m%d"))
+    out = {}
+    for r in j.get("data", []):
+        if r[1] in NAMES and r[6] == "息":
+            out.setdefault(r[1], []).append((roc(r[0]).isoformat(), num(r[5])))
+    sources.add("TWSE RWD TWT49U")
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def frequency(n):
+    return "月配" if n >= 10 else "季配" if n >= 3 else "半年配" if n == 2 else "年配" if n == 1 else None
+
+
+def dividend_calendar(data_date, exdiv):
+    upcoming = {}
+    try:
+        for r in get_json("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL"):
+            if r.get("Code") in NAMES and is_etf(r["Code"]) and "息" in r.get("Exdividend", ""):
+                d = roc(f"{r['Date'][:-4]}/{r['Date'][-4:-2]}/{r['Date'][-2:]}").isoformat()
+                if d >= data_date:
+                    upcoming.setdefault(r["Code"], (d, num(r.get("CashDividend"))))
+        sources.add("TWSE OpenAPI TWT48U_ALL")
+    except Exception as e:
+        print(f"  TWT48U_ALL 失敗：{e}", file=sys.stderr)
+
+    year_ago = (dt.date.fromisoformat(data_date) - dt.timedelta(days=365)).isoformat()
+    out = []
+    for t, name in CATALOG:
+        if not is_etf(t):
+            continue
+        past = exdiv.get(t, [])
+        e = {"ticker": t, "name": name, "ex_date": None, "pay_date": None, "cash_dividend": None,
+             "frequency": frequency(sum(1 for d, _ in past if d > year_ago)), "status": "待公告"}
+        if t in upcoming:
+            e["ex_date"], e["cash_dividend"] = upcoming[t]
+            e["status"] = "即將除息"
+        elif past:
+            e["ex_date"], e["cash_dividend"] = past[-1]
+            e["status"] = "已除息"
+        if e["ex_date"]:
+            try:  # FinMind 補發放日（與金額，若 TWSE 尚未公布金額）
+                for r in finmind("TaiwanStockDividend", t, year_ago):
+                    if r.get("CashExDividendTradingDate") == e["ex_date"]:
+                        e["pay_date"] = r.get("CashDividendPaymentDate") or None
+                        if e["cash_dividend"] is None:
+                            cash = (r.get("CashEarningsDistribution") or 0) + (r.get("CashStatutorySurplus") or 0)
+                            e["cash_dividend"] = round(cash, 4) if cash else None
+            except Exception as ex:
+                print(f"  FinMind 配息 {t} 失敗：{ex}", file=sys.stderr)
+        out.append(e)
+    return out
+
+
+# ---------- 主程式 ----------
+def build_stock(t, bars, val, inst, exdiv, data_date):
+    dates = [b["date"] for b in bars]
+    closes = [b["close"] for b in bars]
+    ma5, ma20, ma60 = sma(closes, 5), sma(closes, 20), sma(closes, 60)
+    last, prev = bars[-1], bars[-2]
+    close = last["close"]
+    pe, yld = val.get(t, (None, None))
+    if is_etf(t):
+        pe = None
+        year_ago = (dt.date.fromisoformat(data_date) - dt.timedelta(days=365)).isoformat()
+        cash = [c for d, c in exdiv.get(t, []) if d > year_ago and c is not None]
+        yld = round(sum(cash) / close * 100, 2) if cash else None
+    eps = []
+    if not is_etf(t):
+        try:
+            eps = eps_quarters(t)
+        except Exception as e:
+            print(f"  EPS {t} 失敗：{e}", file=sys.stderr)
+            eps = None
+    kline = [dict(b, ma5=ma5[i], ma20=ma20[i], ma60=ma60[i]) for i, b in enumerate(bars)][-KLINE_DAYS:]
+    ins = inst.get(t)
+    return {
+        "ticker": t, "name": NAMES[t], "is_etf": is_etf(t), "market": "TWSE",
+        "close": close, "prev_close": prev["close"],
+        "change": round(close - prev["close"], 2),
+        "change_pct": round((close / prev["close"] - 1) * 100, 2),
+        "volume_lots": last["volume_lots"], "pe": pe, "yield_pct": yld,
+        "foreign_5d_lots": ins["foreign_5d_lots"] if ins else None,
+        "ma20": ma20[-1], "ma60": ma60[-1],
+        "below_ma60": (close < ma60[-1]) if ma60[-1] is not None else None,
+        "institutional": ins, "eps_quarters": eps, "kline": kline,
+        "backtest": backtest(dates, closes, ma5, ma20),
+    }
+
+
+def main():
+    today = dt.datetime.now(TZ).date()
+    hist = {}
+    for t, name in CATALOG:
+        print(f"日K {t} {name}")
+        try:
+            hist[t] = twse_history(t, today)
+        except Exception as e:
+            print(f"  TWSE 失敗（{e}），改用 Yahoo", file=sys.stderr)
+            hist[t] = yahoo_history(t)
+    data_date = max(h[-1]["date"] for h in hist.values())
+    for t, h in hist.items():
+        if h[-1]["date"] != data_date:
+            print(f"  警告：{t} 最新日 {h[-1]['date']} ≠ {data_date}", file=sys.stderr)
+
+    print("估值 / 三大法人 / 配息")
+    val = valuation(data_date)
+    last5 = [b["date"] for b in hist["2330"][-5:]][::-1]
+    inst = institutional(last5)
+    exdiv = ex_dividends(dt.date.fromisoformat(data_date))
+
+    stocks = {}
+    for t, _ in CATALOG:
+        stocks[t] = build_stock(t, hist[t], val, inst, exdiv, data_date)
+    out = {
+        "generated_at": dt.datetime.now(TZ).isoformat(timespec="seconds"),
+        "data_date": data_date,
+        "sources": None,
+        "default_watchlist": [t for t, _ in DEFAULT],
+        "catalog_order": [t for t, _ in CATALOG],
+        "stocks": stocks,
+        "dividends": dividend_calendar(data_date, exdiv),
+    }
+    out["sources"] = sorted(sources)
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, OUT)  # 原子寫入，失敗不會留下半個檔案
+    print(f"完成：{OUT}（資料日 {data_date}）")
+
+
+def selftest():
+    assert sma([1, 2, 3, 4, 5, 6], 5) == [None, None, None, None, 3.0, 4.0]
+    assert max_dd([1.0, 1.2, 0.9, 1.3]) == -25.0
+    # 價格 10→11→12→6→… ；訊號用 ma5/ma20 假序列驗證「t-1 訊號」與交易次數
+    closes = [10, 10, 11, 12, 6]
+    ma5 = [None, 2, 2, 0, 2]
+    ma20 = [None, 1, 1, 1, 1]
+    bt = backtest(list("abcde"), closes, ma5, ma20, days=3)
+    # t=2: sig(ma5[1]>ma20[1])=T r=+10% ; t=3: sig[2]=T r=+9.09% ; t=4: sig[3]=F 空手
+    assert bt["ma_strategy"]["total_return_pct"] == 20.0 and bt["ma_strategy"]["trades"] == 1
+    assert bt["buy_and_hold"]["total_return_pct"] == -40.0 and bt["buy_and_hold"]["max_drawdown_pct"] == -50.0
+    assert frequency(12) == "月配" and frequency(4) == "季配" and frequency(2) == "半年配"
+    print("selftest OK")
+
+
+if __name__ == "__main__":
+    selftest() if "--test" in sys.argv else main()
