@@ -201,12 +201,27 @@ def eps_quarters(ticker):
     return out
 
 
+def load_t86(d):
+    """T86 三大法人（全部上市證券）；成功的報表存 .cache/t86_YYYYMMDD.json，之後直接讀檔。"""
+    ymd = d.replace("-", "")
+    cache = os.path.join(CACHE, f"t86_{ymd}.json")
+    if os.path.exists(cache):
+        with open(cache, encoding="utf-8") as f:
+            return json.load(f)
+    j = twse("fund/T86", date=ymd, selectType="ALLBUT0999")
+    if j.get("stat") == "OK" and j.get("data"):
+        os.makedirs(CACHE, exist_ok=True)
+        with open(cache, "w", encoding="utf-8") as f:
+            json.dump(j, f, ensure_ascii=False)
+    return j
+
+
 def institutional(dates):
     """dates：最近 5 個交易日（新→舊）。回傳 {ticker: {...}}。"""
     per_day = []
     for d in dates:
         try:
-            j = twse("fund/T86", date=d.replace("-", ""), selectType="ALLBUT0999")
+            j = load_t86(d)
         except Exception as e:
             print(f"  T86 {d} 失敗：{e}", file=sys.stderr)
             continue
@@ -464,6 +479,147 @@ def write_json(path, obj):
     os.replace(tmp, path)  # 原子寫入，失敗不會留下半個檔案
 
 
+# ---------- 產業分類 / 類股資金流向 ----------
+# FinMind 產業名稱上市、上櫃寫法不一致，統一成同一個名稱才能合併
+IND_ALIAS = {"其他電子類": "其他電子業", "數位雲端類": "數位雲端", "綠能環保類": "綠能環保",
+             "居家生活類": "居家生活", "電子通路類": "電子通路業", "運動休閒類": "運動休閒",
+             "農業科技業": "農業科技", "金融業": "金融保險", "觀光事業": "觀光餐旅",
+             "上櫃ETF": "ETF", "上櫃指數股票型基金(ETF)": "ETF", "指數投資證券(ETN)": "指數投資證券",
+             "ETN": "指數投資證券", "創新版股票": "創新板股票"}
+# 大分類或非產業標籤：同一檔另有細分產業時優先用細分產業
+IND_GENERIC = {"電子工業", "化學生技醫療", "所有證券", "創新板股票", "Index", "大盤"}
+IND_SKIP = {None, "", "ETF", "存託憑證", "指數投資證券", "受益證券"}
+
+
+def stock_info_map(today):
+    """FinMind TaiwanStockInfo（1 次請求，每日快取）→ {stock_id: 產業}。"""
+    cache = os.path.join(CACHE, f"finmind_stock_info_{today.strftime('%Y%m%d')}.json")
+    if os.path.exists(cache):
+        with open(cache, encoding="utf-8") as f:
+            rows = json.load(f)
+    else:
+        d = get_json("https://api.finmindtrade.com/api/v4/data", {"dataset": "TaiwanStockInfo"})
+        if d.get("status") != 200 or not d.get("data"):
+            raise RuntimeError(f"FinMind TaiwanStockInfo: {d.get('msg')}")
+        rows = d["data"]
+        os.makedirs(CACHE, exist_ok=True)
+        with open(cache, "w", encoding="utf-8") as f:
+            json.dump(rows, f, ensure_ascii=False)
+    sources.add("FinMind TaiwanStockInfo")
+    best = {}
+    for r in rows:
+        sid, ind = str(r.get("stock_id") or "").strip(), str(r.get("industry_category") or "").strip()
+        if not sid or not ind:
+            continue
+        ind = IND_ALIAS.get(ind, ind)
+        key = (str(r.get("date") or ""), ind not in IND_GENERIC)  # 最新日期優先，同日細分產業優先
+        if sid not in best or key > best[sid][0]:
+            best[sid] = (key, ind)
+    return {k: v[1] for k, v in best.items()}
+
+
+def _median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    if not n:
+        return None
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
+def _r2(x):
+    return round(x, 2) if x is not None else None
+
+
+def _by_turnover(items):
+    return sorted(items, key=lambda x: (x.get("val") if x.get("val") is not None else -1,
+                                        x.get("vol") if x.get("vol") is not None else -1), reverse=True)
+
+
+def industry_groups(items):
+    groups = {}
+    for x in items:
+        if x.get("e") or x.get("ind") in IND_SKIP:
+            continue
+        groups.setdefault(x["ind"], []).append(x)
+    return groups
+
+
+def sector_summary(items):
+    out = []
+    for ind, xs in industry_groups(items).items():
+        if len(xs) < 2:
+            continue
+        pcts = [x["pct"] for x in xs if x.get("pct") is not None]
+        pes = [x["pe"] for x in xs if x.get("pe") is not None and x["pe"] > 0]
+        ylds = [x["yld"] for x in xs if x.get("yld") is not None and x["yld"] > 0]
+        out.append({
+            "industry": ind, "count": len(xs),
+            "up_count": sum(1 for p in pcts if p > 0), "down_count": sum(1 for p in pcts if p < 0),
+            "flat_count": sum(1 for x in xs if not x.get("pct")),
+            "avg_pct": _r2(sum(pcts) / len(pcts)) if pcts else None,
+            "median_pct": _r2(_median(pcts)),
+            "total_val_b": round(sum(x["val"] for x in xs if x.get("val") is not None), 2),
+            "median_pe": _r2(_median(pes)), "median_yield": _r2(_median(ylds)),
+            "top_stocks": [{"t": x["t"], "n": x["n"], "c": x["c"], "pct": x["pct"], "val_b": x.get("val")}
+                           for x in _by_turnover(xs)[:6]],
+        })
+    out.sort(key=lambda r: r["avg_pct"] if r["avg_pct"] is not None else -999, reverse=True)
+    return out
+
+
+def sector_flow(items, dates):
+    """近 20 個交易日三大法人類股淨買賣超（億元 = 股數 × 資料日收盤 / 1e8）。"""
+    groups = industry_groups(items)
+    meta = {x["t"]: (x["ind"], x["c"]) for xs in groups.values() for x in xs if x.get("c")}
+    acc = {}  # ind -> date -> [total, foreign, trust, dealer]
+    used = {}  # ind -> set(tickers)
+    ok_dates = []
+    for d in dates:
+        try:
+            j = load_t86(d)
+            if j.get("stat") != "OK":
+                raise RuntimeError(j.get("stat"))
+            f = j["fields"]
+            toti, ti, di = f.index("三大法人買賣超股數"), f.index("投信買賣超股數"), f.index("自營商買賣超股數")
+            if "外陸資買賣超股數(不含外資自營商)" in f:
+                fis = [f.index("外陸資買賣超股數(不含外資自營商)")]
+                if "外資自營商買賣超股數" in f:
+                    fis.append(f.index("外資自營商買賣超股數"))
+            else:
+                fis = [f.index("外陸資買賣超股數")]
+        except Exception as e:
+            print(f"  T86 {d} 失敗：{e}", file=sys.stderr)
+            continue
+        ok_dates.append(d)
+        for r in j["data"]:
+            t = r[0].strip()
+            if t not in meta:
+                continue
+            ind, c = meta[t]
+            vals = [num(r[toti]), sum(num(r[i]) or 0 for i in fis), num(r[ti]), num(r[di])]
+            a = acc.setdefault(ind, {}).setdefault(d, [0.0, 0.0, 0.0, 0.0])
+            for k, v in enumerate(vals):
+                a[k] += (v or 0) * c / 1e8
+            used.setdefault(ind, set()).add(t)
+    sources.add("TWSE RWD T86")
+    flow = []
+    for ind, per in acc.items():
+        if len(groups.get(ind, [])) < 3:
+            continue
+        absum = sum(abs(per.get(d, [0])[0]) for d in ok_dates)
+        if absum == 0:
+            continue
+        flow.append((absum, {
+            "industry": ind, "count": len(groups[ind]),
+            "rep_stocks": [{"t": x["t"], "n": x["n"], "c": x["c"], "pct": x["pct"]}
+                           for x in _by_turnover(groups[ind])[:5]],
+            "daily": [dict(zip(("d", "total", "foreign", "trust", "dealer"),
+                               [d] + [round(v, 2) for v in per.get(d, [0.0] * 4)])) for d in ok_dates],
+        }))
+    flow.sort(key=lambda x: x[0], reverse=True)
+    return ok_dates, [x[1] for x in flow[:28]]
+
+
 # ---------- 主程式 ----------
 def build_stock(t, bars, val, inst, exdiv, data_date):
     dates = [b["date"] for b in bars]
@@ -571,8 +727,23 @@ def main():
         "market": market,
         "alerts": alerts(data_date, stocks),
     }
-    out["sources"] = sorted(sources)
     all_stocks = build_all(data_date, twse_q, val, exdiv, tpex_q)
+    print("產業分類 / 類股資金流向")
+    try:
+        info = stock_info_map(today)
+    except Exception as e:
+        print(f"  產業分類失敗：{e}", file=sys.stderr)
+        info = {}
+    for x in all_stocks["items"]:
+        x["ind"] = info.get(x["t"]) or ("ETF" if x["e"] else None)
+    try:
+        flow_dates, flow = sector_flow(all_stocks["items"], [b["date"] for b in hist["2330"][-20:]])
+    except Exception as e:
+        print(f"  類股資金流向失敗：{e}", file=sys.stderr)
+        flow_dates, flow = [], []
+    out["sectors"] = {"date": data_date, "summary": sector_summary(all_stocks["items"]),
+                      "flow_dates": flow_dates, "flow": flow}
+    out["sources"] = sorted(sources)
     write_json(ALL_OUT, all_stocks)
     write_json(OUT, out)
     print(f"完成：{OUT}（資料日 {data_date}）；{ALL_OUT} 共 {all_stocks['count']} 檔")
@@ -609,6 +780,7 @@ def selftest():
     assert frequency(12) == "月配" and frequency(4) == "季配" and frequency(2) == "半年配"
     assert turnover_b(157985186, 10.71, 14876138) == 1.58 and turnover_b(None, 10.0, 1e8) == 10.0
     assert turnover_b(None, None, 5) is None
+    assert _median([3, 1, 2]) == 2 and _median([1, 2, 3, 4]) == 2.5 and _median([]) is None
     print("selftest OK")
 
 

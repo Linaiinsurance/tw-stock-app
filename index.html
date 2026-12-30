@@ -6,7 +6,9 @@
   <meta name="description" content="林會長的AI教室・台股儀表板 — 公開市場資料整理、K線技術圖表、條件選股、策略回測與存股配息試算工具。" />
   <meta name="theme-color" content="#0d1022" />
   <title>林會長的AI教室・台股儀表板</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./batch2.css" />
 </head>
 <body>
   <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
@@ -42,7 +44,7 @@
             <span class="nav-group-tag">技術面</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="momentum" data-phase="2">
+          <button class="nav-item" type="button" data-view="momentum">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="9" />
@@ -51,10 +53,9 @@
               </svg>
             </span>
             <span class="nav-label">主力動能</span>
-            <span class="phase-badge">下批</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="kline-lab" data-phase="2">
+          <button class="nav-item" type="button" data-view="kline-lab">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M6 4v16M12 6v12M18 3v18" />
@@ -64,17 +65,15 @@
               </svg>
             </span>
             <span class="nav-label">K線工作台</span>
-            <span class="phase-badge">下批</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="compare" data-phase="2">
+          <button class="nav-item" type="button" data-view="compare">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3v18M4 7h16M7 7l-3 7h6l-3-7zM17 7l-3 7h6l-3-7z" />
               </svg>
             </span>
             <span class="nav-label">雙股對比</span>
-            <span class="phase-badge">下批</span>
           </button>
         </div>
 
@@ -119,27 +118,25 @@
         <div class="nav-group">
           <div class="nav-group-header">產業結構</div>
 
-          <button class="nav-item is-upcoming" type="button" data-view="starlink" data-phase="2">
+          <button class="nav-item" type="button" data-view="starlink">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" />
               </svg>
             </span>
             <span class="nav-label">產業星鏈</span>
-            <span class="phase-badge">下批</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="sector-cmp" data-phase="2">
+          <button class="nav-item" type="button" data-view="sector-cmp">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
               </svg>
             </span>
             <span class="nav-label">產業比較</span>
-            <span class="phase-badge">下批</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="bubble" data-phase="2">
+          <button class="nav-item" type="button" data-view="bubble">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="8" cy="14" r="4" />
@@ -148,7 +145,6 @@
               </svg>
             </span>
             <span class="nav-label">資金泡泡圖</span>
-            <span class="phase-badge">下批</span>
           </button>
         </div>
 
@@ -156,7 +152,7 @@
         <div class="nav-group">
           <div class="nav-group-header">基本面 · 籌碼</div>
 
-          <button class="nav-item is-upcoming" type="button" data-view="fundamental" data-phase="2">
+          <button class="nav-item" type="button" data-view="fundamental">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="3" width="16" height="18" rx="2" />
@@ -164,10 +160,9 @@
               </svg>
             </span>
             <span class="nav-label">基本面</span>
-            <span class="phase-badge">下批</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="valuation" data-phase="3">
+          <button class="nav-item" type="button" data-view="valuation">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 17l6-6 4 4 8-8" />
@@ -175,10 +170,9 @@
               </svg>
             </span>
             <span class="nav-label">財報估值</span>
-            <span class="phase-badge">下批</span>
           </button>
 
-          <button class="nav-item is-upcoming" type="button" data-view="chip-risk" data-phase="2">
+          <button class="nav-item" type="button" data-view="chip-risk">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 3 21 8 12 13 3 8 12 3" />
@@ -187,7 +181,6 @@
               </svg>
             </span>
             <span class="nav-label">籌碼風險</span>
-            <span class="phase-badge">下批</span>
           </button>
         </div>
 
@@ -295,7 +288,7 @@
               />
               <button id="stock-analyze-btn" class="btn-analyze" type="button">分析</button>
             </div>
-            <div id="stock-search-dropdown" class="search-dropdown" role="listbox" aria-label="搜尋建議清單" hidden></div>
+            <div id="stock-search-dropdown" class="search-dropdown" role="listbox" aria-label="搜尋候選清單" hidden></div>
           </div>
 
           <!-- 資料來源與快捷主題鈕 -->
@@ -388,15 +381,20 @@
 
       <!-- ==================== 主內容視圖區 ==================== -->
       <main class="main-content">
+        <div id="first-visit-notice" class="first-visit-notice" role="alert" hidden>
+          <span class="fvn-icon" aria-hidden="true">🤖</span>
+          <p class="fvn-text">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</p>
+          <button id="first-visit-dismiss" class="fvn-btn" type="button">我知道了</button>
+        </div>
         <!-- ========== VIEW A: 總覽 (Overview) ========== -->
         <section class="view-panel is-active" data-view="overview" aria-label="個股總覽">
           <!-- 一句白話解讀橫幅 -->
           <div id="overview-oneliner" class="oneliner-banner" role="status">
-            <span class="oneliner-tag">規則摘要</span>
+            <span class="oneliner-tag">AI分析</span>
             <span class="oneliner-text">資料載入中，系統將依最新公開價量與法人數據整理規則狀態…</span>
           </div>
 
-          <!-- Bento Row 1: 01 主K線圖 + 02 決策核心 + 03 多維度判讀 + 04 價量熱區圖 + 05 風險雷達圖 -->
+          <!-- Bento Row 1: 01 主K線圖 + 02 AI分析・決策參考 + 03 多維度判讀 + 04 價量熱區圖 + 05 風險雷達圖 -->
           <div class="bento-row bento-row-top">
             <!-- 卡片 01: 主K線圖 -->
             <article class="card card-kline">
@@ -405,6 +403,7 @@
                   <span class="card-dot" aria-hidden="true"></span>
                   <span class="card-num">01</span>
                   <h2 class="card-title">主K線圖</h2>
+                  <span class="ai-pill">AI分析</span>
                   <span class="card-sub">均線 · 布林通道 · 支撐壓力</span>
                 </div>
                 <div class="card-tools">
@@ -424,20 +423,21 @@
               </div>
             </article>
 
-            <!-- 卡片 02: AI 決策核心（規則摘要） -->
+            <!-- 卡片 02: AI分析・決策參考（規則摘要） -->
             <article class="card card-decision">
               <header class="card-header">
                 <div class="card-title-group">
                   <span class="card-num">02</span>
-                  <h2 class="card-title">AI 決策核心</h2>
-                  <span class="card-sub">規則摘要</span>
+                  <h2 class="card-title">AI分析・決策參考</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">AI規則摘要</span>
                 </div>
                 <div class="card-tools">
                   <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
                 </div>
               </header>
               <div class="help-body" hidden>
-                綜合均線排列、區間位置、量能結構、隔日沖波動與法人近期買賣超所計算的「規則型狀態摘要」，用來快速掌握技術面現況；僅供教學與研究參考，不構成買進或賣出建議。
+                綜合均線排列、區間位置、量能結構、隔日沖波動與法人近期買賣超所計算的「規則型狀態摘要」，用來快速掌握技術面現況；僅供參考，不構成任何投資建議。
               </div>
               <div id="card-decision-core" class="card-body decision-body">
                 <div class="placeholder-muted">計算規則摘要中…</div>
@@ -450,6 +450,7 @@
                 <div class="card-title-group">
                   <span class="card-num">03</span>
                   <h2 class="card-title">多維度判讀</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
                 </div>
                 <div class="card-tools">
                   <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
@@ -470,6 +471,7 @@
                 <div class="card-title-group">
                   <span class="card-num">04</span>
                   <h2 class="card-title">價量熱區圖</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
                 </div>
                 <div class="card-tools">
                   <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
@@ -489,13 +491,14 @@
                 <div class="card-title-group">
                   <span class="card-num">05</span>
                   <h2 class="card-title">風險雷達圖</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
                 </div>
                 <div class="card-tools">
                   <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
                 </div>
               </header>
               <div class="help-body" hidden>
-                檢視波動風險、流動性風險、籌碼集中度、法人流出與趨勢偏離等五項風險指標。面積越大代表短期波動或乖離風險越高，操作前應留意倉位與停損紀律。
+                檢視波動風險、流動性風險、籌碼集中度、法人流出與趨勢偏離等五項風險指標。面積越大代表短期波動或乖離風險越高，操作前應留意倉位與風險警戒線紀律。
               </div>
               <div class="card-body card-body-stack">
                 <div id="chart-risk-radar" class="chart-box chart-risk"></div>
@@ -513,6 +516,7 @@
                   <span class="card-dot" aria-hidden="true"></span>
                   <span class="card-num">06</span>
                   <h2 class="card-title">歷史波動情境路徑</h2>
+                  <span class="ai-pill">AI分析</span>
                   <span class="card-sub">規則情境・非預測</span>
                 </div>
                 <div class="card-tools">
@@ -535,6 +539,7 @@
                   <span class="card-dot" aria-hidden="true"></span>
                   <span class="card-num">07</span>
                   <h2 class="card-title">成交價格結構分布圖</h2>
+                  <span class="ai-pill">AI分析</span>
                 </div>
                 <div class="card-tools">
                   <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
@@ -556,6 +561,7 @@
                   <span class="card-dot" aria-hidden="true"></span>
                   <span class="card-num">08</span>
                   <h2 class="card-title">法人行為計量</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
                   <span class="card-sub">三大法人買賣超 (張)</span>
                 </div>
                 <div class="card-tools">
@@ -596,7 +602,8 @@
                 <div class="card-title-group">
                   <span class="card-num">09</span>
                   <h2 class="card-title">短線風險評分</h2>
-                  <span class="card-sub">規則</span>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">AI規則</span>
                 </div>
                 <div class="card-tools">
                   <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
@@ -613,6 +620,7 @@
               </div>
             </article>
           </div>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
         </section>
 
         <!-- ========== VIEW B: 條件選股 (Screener) ========== -->
@@ -623,6 +631,7 @@
                 <span class="card-dot" aria-hidden="true"></span>
                 <span class="card-num">選股</span>
                 <h2 class="card-title">條件選股</h2>
+                  <span class="ai-pill">AI分析</span>
                 <span class="card-sub">全市場快篩（殖利率 · 本益比 · 淨值比 · 成交值）</span>
               </div>
               <div class="card-tools">
@@ -713,6 +722,7 @@
               </div>
             </div>
           </article>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
         </section>
 
         <!-- ========== VIEW C: 策略回測 (Backtest) ========== -->
@@ -723,6 +733,7 @@
                 <span class="card-dot" aria-hidden="true"></span>
                 <span class="card-num">回測</span>
                 <h2 class="card-title">策略回測</h2>
+                  <span class="ai-pill">AI分析</span>
                 <span class="card-sub">資金曲線 · 勝率 · 最大回撤</span>
               </div>
               <div class="card-tools">
@@ -730,7 +741,7 @@
               </div>
             </header>
             <div class="help-body" hidden>
-              以目前選定個股的歷史日K資料模擬常見技術規則（前一日收盤出訊號、隔日收盤成交，計入手續費折扣與證交稅，全額進出不融資）。上圖比較策略淨值與「買進持有」曲線，下圖顯示策略歷史最大回撤。歷史回測僅供策略邏輯驗證，不代表未來績效。
+              以目前選定個股的歷史日K資料模擬常見技術規則（前一日收盤出訊號、隔日收盤成交，計入手續費折扣與證交稅，全額進出不融資）。上圖比較策略淨值與「長期持有」曲線，下圖顯示策略歷史最大回撤。歷史回測僅供策略邏輯驗證，不代表未來績效。
             </div>
 
             <div class="card-body">
@@ -761,7 +772,7 @@
                 </label>
 
                 <label class="field">
-                  <span class="field-label">停損 %</span>
+                  <span class="field-label">風險警戒線(%)</span>
                   <input id="bt-stop-loss" class="input-control input-num" type="number" step="1" min="0" max="50" value="0" />
                 </label>
 
@@ -786,7 +797,7 @@
                           <tr>
                             <th>指標</th>
                             <th class="num">策略</th>
-                            <th class="num">買進持有</th>
+                            <th class="num">長期持有</th>
                           </tr>
                         </thead>
                         <tbody id="bt-stats-body">
@@ -829,6 +840,7 @@
               <div id="bt-compare-panel" class="bt-compare-panel" hidden></div>
             </div>
           </article>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
         </section>
 
         <!-- ========== VIEW D: 存股配息試算 (Dividend) ========== -->
@@ -841,6 +853,7 @@
                   <span class="card-dot" aria-hidden="true"></span>
                   <span class="card-num">存股</span>
                   <h2 class="card-title">存股配息試算</h2>
+                  <span class="ai-pill">AI分析</span>
                   <span class="card-sub">現金股利與年化領息估算</span>
                 </div>
                 <div class="card-tools">
@@ -883,6 +896,7 @@
                 <div class="card-title-group">
                   <span class="card-num">行事曆</span>
                   <h2 class="card-title">近期除息與配息行事曆</h2>
+                  <span class="ai-pill">AI分析</span>
                   <span class="card-sub">熱門高息 ETF 與權值股</span>
                 </div>
                 <div class="card-tools">
@@ -917,6 +931,741 @@
               </div>
             </article>
           </div>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 主力動能 ========== -->
+        <section class="view-panel" data-view="momentum" aria-label="主力動能" hidden>
+          <div id="b2-momentum-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">主力動能</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid b2-grid-mom-top">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">10</span>
+                  <h2 class="card-title">綜合動能分數</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">依規則計算，僅供參考，不構成任何投資建議</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                把「價格強度、量能配合、法人動能、技術趨勢」四個面向各給 0～25 分，合計 0～100 分。分數高只代表目前規則條件符合得多，不代表未來會漲；下方表格逐條公開每一項規則與得分。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="b2-mom-summary" class="b2-mom-summary"><div class="placeholder-muted">計算中…</div></div>
+              </div>
+            </article>
+
+          </div>
+          <div class="b2-grid b2-grid-2">
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">11</span>
+                  <h2 class="card-title">累積法人買賣超 vs 股價</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">近 60 個交易日</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                線條為外資、投信、自營商與三大法人自區間第一天起的累積買賣超張數，金色虛線為收盤價（右軸）。累積線往上代表區間內偏買超、往下代表偏賣超。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-mom-inst" class="chart-box b2-chart "></div>
+                <div id="b2-mom-inst-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">12</span>
+                  <h2 class="card-title">量比與 20 日動能強度</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">5日均量／20日均量・20日漲跌幅</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                柱狀為量比（5 日均量 ÷ 20 日均量），大於 1 代表近期量能比平常大；紅柱代表量比 ≥ 1、綠柱代表 &lt; 1。線條為 20 日漲跌幅（右軸），用來觀察價格動能方向。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-mom-vol" class="chart-box b2-chart "></div>
+                <div id="b2-mom-vol-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  
+                  <span class="card-num">—</span>
+                  <h2 class="card-title">規則拆解明細</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">每一項規則、目前數值與得分</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                這裡完整列出動能分數的每一條規則；資料缺漏的項目以「—」顯示並以 0 分計，不會自行補數字。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="table-wrap"><table class="data-table data-table-compact"><thead><tr><th>面向</th><th>指標</th><th class="num">目前數值</th><th>規則條件</th><th class="num">得分</th></tr></thead><tbody id="b2-mom-rules"><tr><td colspan="5" class="empty-cell">計算中…</td></tr></tbody></table></div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: K線工作台 ========== -->
+        <section class="view-panel" data-view="kline-lab" aria-label="K線工作台" hidden>
+          <div id="b2-kline-lab-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">K線工作台</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">13</span>
+                  <h2 class="card-title">K線工作台</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">疊加指標・副圖切換・自訂畫線</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                可自由開關均線、布林通道與自動支撐壓力（近 20／60 日高低點與 POC 量價最大區），副圖可切換成交量、KD、RSI、MACD。也能輸入價格加入自己的支撐／壓力線，會依股票代號記在這台裝置的瀏覽器中。滑鼠滾輪或雙指可縮放，下方拉桿可移動區間。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="b2-toolbar">
+                  <div class="b2-pill-group" role="group" aria-label="疊加指標">
+                    <button type="button" class="b2-pill is-active" data-klab-ov="ma">MA5/10/20/60</button>
+                    <button type="button" class="b2-pill" data-klab-ov="boll">布林通道 BOLL(20,2)</button>
+                    <button type="button" class="b2-pill is-active" data-klab-ov="sr">自動支撐壓力</button>
+                  </div>
+                  <div class="range-group" role="group" aria-label="副圖指標">
+                    <button type="button" class="range-btn is-active" data-klab-sub="vol">成交量</button>
+                    <button type="button" class="range-btn" data-klab-sub="kd">KD(9,3,3)</button>
+                    <button type="button" class="range-btn" data-klab-sub="rsi">RSI(6/12/14)</button>
+                    <button type="button" class="range-btn" data-klab-sub="macd">MACD(12,26,9)</button>
+                  </div>
+                </div>
+                <div id="chart-b2-klab" class="chart-box b2-klab"></div>
+                <div class="b2-toolbar b2-line-tool">
+                  <label class="field"><span class="field-label">畫線價格</span><input id="b2-klab-price" class="input-control input-num" type="number" step="0.01" min="0" placeholder="例如 1000" /></label>
+                  <label class="field"><span class="field-label">類型</span><select id="b2-klab-type" class="input-control"><option value="support">支撐</option><option value="resist">壓力</option></select></label>
+                  <button id="b2-klab-add" class="btn btn-primary" type="button">加入畫線</button>
+                  <button id="b2-klab-clear" class="btn btn-ghost" type="button">清除自訂線</button>
+                  <span id="b2-klab-lines" class="b2-muted-text">尚無自訂線</span>
+                </div>
+                <div id="b2-klab-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 雙股對比 ========== -->
+        <section class="view-panel" data-view="compare" aria-label="雙股對比" hidden>
+          <div id="b2-compare-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">雙股對比</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">14</span>
+                  <h2 class="card-title">雙股走勢對比</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">累積報酬％・報酬相關係數</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                以兩檔股票在相同交易日的收盤價計算區間累積報酬（第一天 = 0%），並計算每日報酬的相關係數：越接近 1 代表走勢越同步，接近 0 代表關聯低，負值代表常常反向。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="b2-toolbar">
+                  <div class="b2-search-wrap">
+                    <label class="field"><span class="field-label">對比股票 B</span>
+                      <input id="b2-cmp-input" class="input-control" type="search" autocomplete="off" placeholder="輸入代號或股名" aria-label="輸入對比股票代號或股名" /></label>
+                    <div id="b2-cmp-dd" class="b2-dd" hidden></div>
+                  </div>
+                  <div class="range-group" role="group" aria-label="對比區間">
+                    <button type="button" class="range-btn" data-cmp-range="60">60日</button>
+                    <button type="button" class="range-btn is-active" data-cmp-range="120">120日</button>
+                    <button type="button" class="range-btn" data-cmp-range="260">260日</button>
+                  </div>
+                  <span id="b2-cmp-corr" class="b2-badge">相關係數 —</span>
+                </div>
+                <div id="chart-b2-cmp-line" class="chart-box b2-chart"></div>
+              </div>
+            </article>
+
+          </div>
+          <div class="b2-grid b2-grid-2">
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">15</span>
+                  <h2 class="card-title">指標對照表</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">同一套規則並排比較</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                並排列出兩檔股票的價格、報酬、波動、估值、殖利率與法人資料。缺值一律顯示「—」。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="table-wrap"><table class="data-table data-table-compact"><thead id="b2-cmp-thead"><tr><th>指標</th><th class="num">A</th><th class="num">B</th></tr></thead><tbody id="b2-cmp-table"><tr><td colspan="3" class="empty-cell">載入中…</td></tr></tbody></table></div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">16</span>
+                  <h2 class="card-title">五維雷達</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">報酬動能・波動穩定・估值優勢・殖利率・法人動向</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                五個面向依固定規則換算成 0～100 分，越外圈代表該面向規則分數越高；缺值的面向以中性 50 分畫圖，並在對照表標示「—」。僅供比較，不構成任何投資建議。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-cmp-radar" class="chart-box b2-chart "></div>
+                <div id="b2-cmp-radar-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 產業星鏈 ========== -->
+        <section class="view-panel" data-view="starlink" aria-label="產業星鏈" hidden>
+          <div id="b2-starlink-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">產業星鏈</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">19</span>
+                  <h2 class="card-title">產業星鏈圖</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">同產業個股關聯・相對強弱</span>
+                </div>
+                <div class="card-tools">
+                  <div class="range-group" role="group" aria-label="漲跌區間">
+                    <button type="button" class="range-btn" data-star-period="d1">今日</button>
+                    <button type="button" class="range-btn is-active" data-star-period="d20">20日</button>
+                    <button type="button" class="range-btn" data-star-period="d60">60日</button>
+                  </div>
+                  <button id="b2-star-reload" class="b2-tool-btn" type="button">重新載入</button>
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                中央金色節點為目前個股，周圍為同產業成交值前 16 名。與中心距離 = 近 60 日每日報酬的相關係數（越近越同步）；節點大小 = 成交值；紅色 = 上漲、綠色 = 下跌；連線越粗代表正相關越高，橘色虛線代表負相關。點任一節點即可切換分析該股。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="b2-star-layout">
+                  <div class="b2-star-main">
+                    <div id="b2-star-title" class="b2-star-title">—</div>
+                    <div id="chart-b2-starlink" class="chart-box b2-star-chart"></div>
+                  </div>
+                  <aside id="b2-star-side" class="b2-side"><div class="placeholder-muted">載入中…</div></aside>
+                </div>
+                <div class="card-footer-metrics b2-foot">資料：全市場快照產業分類＋FinMind 日 K。節點大小＝成交值；與中心距離＝近 60 日日報酬相關係數；紅漲綠跌。依規則計算，僅供參考，不構成任何投資建議。</div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 產業比較 ========== -->
+        <section class="view-panel" data-view="sector-cmp" aria-label="產業比較" hidden>
+          <div id="b2-sector-cmp-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">產業比較</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">20</span>
+                  <h2 class="card-title">產業強弱排行</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">前 10 強・後 10 弱</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                依所選指標排序全市場產業，上方顯示最強 10 個、下方顯示最弱 10 個產業。今日平均漲跌以紅色代表上漲、綠色代表下跌；其他指標以紅色標示前段、綠色標示後段。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="b2-toolbar">
+                  <label class="field"><span class="field-label">排序指標</span>
+                    <select id="b2-sec-sort" class="input-control">
+                      <option value="avg_pct">今日平均漲跌</option>
+                      <option value="total_val_b">總成交值(億)</option>
+                      <option value="up_ratio">上漲家數比</option>
+                      <option value="median_pe">中位本益比</option>
+                      <option value="median_yield">中位殖利率</option>
+                    </select></label>
+                  <span id="b2-sec-date" class="b2-muted-text">資料日 —</span>
+                </div>
+                <div id="chart-b2-sector-bar" class="chart-box b2-sector-bar"></div>
+              </div>
+            </article>
+
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">21</span>
+                  <h2 class="card-title">全產業明細</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">點欄位排序・點列看代表股</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                列出所有產業的家數、漲跌家數、平均與中位漲跌、成交值與估值中位數。點欄位標題可排序；點任一列會在上方顯示該產業成交值前 6 名代表股，點代表股即可切換到總覽分析。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="b2-sec-chips" class="b2-chips"><span class="b2-muted-text">點下方任一產業，查看代表個股</span></div>
+                <div class="table-wrap b2-table-scroll"><table class="data-table data-table-compact" id="b2-sec-table"><thead><tr>
+                  <th data-sec-sort="industry" class="sortable">產業</th><th data-sec-sort="count" class="sortable num">家數</th>
+                  <th data-sec-sort="avg_pct" class="sortable num">平均漲跌</th><th data-sec-sort="median_pct" class="sortable num">中位漲跌</th>
+                  <th class="num">漲／跌／平</th><th data-sec-sort="up_ratio" class="sortable num">上漲比</th>
+                  <th data-sec-sort="total_val_b" class="sortable num">成交值(億)</th><th data-sec-sort="median_pe" class="sortable num">中位本益比</th>
+                  <th data-sec-sort="median_yield" class="sortable num">中位殖利率</th></tr></thead>
+                  <tbody id="b2-sec-tbody"><tr><td colspan="9" class="empty-cell">載入中…</td></tr></tbody></table></div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 資金泡泡圖 ========== -->
+        <section class="view-panel" data-view="bubble" aria-label="資金泡泡圖" hidden>
+          <div id="b2-bubble-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">資金泡泡圖</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">22</span>
+                  <h2 class="card-title">法人資金泡泡圖</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">產業資金輪動・時間回放</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                每顆泡泡是一個產業。橫軸 = 近 5 日法人累計買賣超（億元，往右越偏買）；縱軸 = 近 5 日平均每日買賣超減去近 20 日平均（億／天，往上代表「比平常更偏買」）；泡泡大小 = 近 20 日買賣超金額絕對值總和。右上「漲潮」加速流入、右下「輪動」流入但放緩、左上「AI中性・盤整觀察」流出但放緩、左下「退潮」加速流出。金額＝買賣超股數 × 收盤價估算，僅供參考，不構成任何投資建議。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="b2-toolbar">
+                  <div id="b2-bub-pills" class="b2-quad-pills"></div>
+                  <div class="range-group" role="group" aria-label="法人類別">
+                    <button type="button" class="range-btn is-active" data-bub-key="total">三大法人</button>
+                    <button type="button" class="range-btn" data-bub-key="foreign">外資</button>
+                    <button type="button" class="range-btn" data-bub-key="trust">投信</button>
+                    <button type="button" class="range-btn" data-bub-key="dealer">自營</button>
+                  </div>
+                  <input id="b2-bub-search" class="input-control b2-bub-search" type="search" placeholder="代號、股名或產業" aria-label="搜尋產業或個股並標示泡泡" />
+                </div>
+                <div class="b2-bub-layout">
+                  <div class="b2-bub-main"><div id="chart-b2-bubble" class="chart-box b2-bubble-chart"></div></div>
+                  <aside class="b2-side b2-bub-side">
+                    <div class="range-group b2-tabs" role="tablist" aria-label="右側面板">
+                      <button type="button" class="range-btn is-active" data-bub-tab="detail" role="tab">板塊明細</button>
+                      <button type="button" class="range-btn" data-bub-tab="rank" role="tab">排行</button>
+                    </div>
+                    <div id="b2-bub-detail" class="b2-bub-panel"><p class="b2-muted-text">點一顆泡泡，查看 5 檔代表股、近 20 日每日買賣超與 10 日移動軌跡。</p></div>
+                    <div id="chart-b2-bubble-mini" class="chart-box b2-mini-chart"></div>
+                    <div id="b2-bub-rank" class="b2-bub-panel" hidden></div>
+                  </aside>
+                </div>
+                <div class="b2-replay">
+                  <div id="b2-bub-callout" class="b2-callout">—</div>
+                  <div class="b2-replay-ctrl">
+                    <span id="b2-bub-date" class="b2-replay-date tabular">—</span>
+                    <input id="b2-bub-slider" class="b2-slider" type="range" min="0" max="19" step="1" value="19" aria-label="選擇日期" />
+                    <button id="b2-bub-speed" class="btn btn-ghost btn-sm" type="button">1x</button>
+                    <button id="b2-bub-prev" class="btn btn-ghost btn-sm" type="button" aria-label="前一日">&lt;</button>
+                    <button id="b2-bub-play" class="btn btn-primary btn-sm" type="button">▶ 回放</button>
+                    <button id="b2-bub-next" class="btn btn-ghost btn-sm" type="button" aria-label="後一日">&gt;</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 基本面 ========== -->
+        <section class="view-panel" data-view="fundamental" aria-label="基本面" hidden>
+          <div id="b2-fundamental-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">基本面</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid b2-grid-2">
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">24</span>
+                  <h2 class="card-title">月營收</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">年增率・月增率</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                柱狀為每月營收（億元），紅柱 = 比去年同月成長、綠柱 = 比去年同月衰退；金色實線為年增率、虛線為月增率（右軸 %）。ETF 沒有月營收資料。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-rev" class="chart-box b2-chart "></div>
+                <div id="b2-rev-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">25</span>
+                  <h2 class="card-title">本益比／淨值比河流圖</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">近 5 年評價位階</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                上圖為本益比、下圖為股價淨值比的近 5 年走勢，背景色帶由下而上為歷史第 10／25／50／75／90 百分位。目前數值落在越上方的色帶，代表相對自己過去 5 年越貴；本益比為負（虧損）時不納入計算。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-per" class="chart-box b2-chart b2-chart-tall"></div>
+                <div id="b2-per-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">26</span>
+                  <h2 class="card-title">股利與殖利率</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">歷年配發</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                金色柱為每年現金股利、紫色柱為股票股利（元），紅線為以當年平均收盤價計算的現金殖利率（右軸 %）。年度依除息日所在年份彙總。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-div" class="chart-box b2-chart "></div>
+                <div id="b2-div-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">27</span>
+                  <h2 class="card-title">外資持股比率</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">近一年 vs 股價</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                藍紫線為外資持股占已發行股數的比率（左軸 %），金色線為收盤價（右軸）。持股比率持續上升代表外資持股增加。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-foreign" class="chart-box b2-chart "></div>
+                <div id="b2-foreign-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 財報估值 ========== -->
+        <section class="view-panel" data-view="valuation" aria-label="財報估值" hidden>
+          <div id="b2-valuation-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">財報估值</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div id="b2-val-kpis" class="b2-kpis"></div>
+          <div class="b2-grid b2-grid-2">
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">32</span>
+                  <h2 class="card-title">季度營收與 EPS 趨勢</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">單季營收(億)・單季 EPS(元)</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                柱狀為單季營業收入（億元），線條為單季每股盈餘 EPS（右軸，元）。資料來自公開季度財報。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-fin-eps" class="chart-box b2-chart "></div>
+                <div id="b2-fin-eps-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">33</span>
+                  <h2 class="card-title">三率與 ROE 趨勢</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">毛利率・營益率・淨利率・年化 ROE</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                毛利率 = 營業毛利 ÷ 營收；營益率 = 營業利益 ÷ 營收；淨利率 = 稅後淨利 ÷ 營收；年化 ROE = 單季歸屬母公司淨利 × 4 ÷ 歸屬母公司權益。金融業沒有毛利等科目時以「—」表示。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-fin-margin" class="chart-box b2-chart "></div>
+                <div id="b2-fin-margin-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+          </div>
+          <div class="b2-grid">
+            <article class="card b2-card b2-card-span">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">34</span>
+                  <h2 class="card-title">季度財務明細</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">近 16 季</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                逐季列出營收、三率、EPS 與年化 ROE；缺值顯示「—」。
+              </div>
+              <div class="card-body card-body-stack">
+                <div class="table-wrap b2-table-scroll"><table class="data-table data-table-compact"><thead><tr><th>季度</th><th class="num">營收(億)</th><th class="num">毛利率%</th><th class="num">營益率%</th><th class="num">淨利率%</th><th class="num">EPS(元)</th><th class="num">ROE%(年化)</th></tr></thead><tbody id="b2-val-tbody"><tr><td colspan="7" class="empty-cell">載入中…</td></tr></tbody></table></div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        </section>
+
+        <!-- ========== Batch 2: 籌碼風險 ========== -->
+        <section class="view-panel" data-view="chip-risk" aria-label="籌碼風險" hidden>
+          <div id="b2-chip-risk-status" class="oneliner-banner b2-status" role="status">
+            <span class="oneliner-tag">籌碼風險</span>
+            <span class="oneliner-text">切換到此頁後自動載入目前個股資料…</span>
+          </div>
+          <div class="b2-grid b2-grid-2">
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">28</span>
+                  <h2 class="card-title">量價分布</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">Volume Profile・支撐壓力</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                把近 260 個交易日的價格區間切成 24 格，統計每個價位成交了多少量：紅色 = 收紅日的成交量、綠色 = 收黑日的成交量。金色虛線 POC 是成交最密集的價位，金色實線是目前收盤價；成交密集區常被當作支撐或壓力的參考。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-vp" class="chart-box b2-chart b2-chart-tall"></div>
+                <div id="b2-vp-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">29</span>
+                  <h2 class="card-title">融資使用率／券資比</h2>
+                  <span class="ai-pill">AI分析</span>
+                  <span class="card-sub">散戶籌碼熱度</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                融資使用率 = 融資餘額 ÷ 融資限額；券資比 = 融券餘額 ÷ 融資餘額。融資使用率升高代表散戶借錢買股的比例變高，券資比升高代表放空的比例變高；虛線為收盤價（右軸）。ETF 或不能信用交易的股票沒有這項資料。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-margin" class="chart-box b2-chart b2-chart-tall"></div>
+                <div id="b2-margin-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">30</span>
+                  <h2 class="card-title">報酬分布與風險值</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">VaR・CVaR・最大回撤</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                藍色柱為近一年每日漲跌幅的次數分布，金色曲線為同平均與標準差的常態分布。VaR95 = 歷史上最差的 5% 日子的門檻；CVaR95 = 那 5% 最差日子的平均跌幅，用來了解「壞日子大概會多壞」。歷史統計不代表未來。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-var" class="chart-box b2-chart b2-chart-tall"></div>
+                <div id="b2-var-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+            <article class="card b2-card ">
+              <header class="card-header">
+                <div class="card-title-group">
+                  <span class="card-dot" aria-hidden="true"></span>
+                  <span class="card-num">31</span>
+                  <h2 class="card-title">月份季節性熱力圖</h2>
+                  <span class="ai-pill is-eval">AI評估</span>
+                  <span class="card-sub">歷年月報酬</span>
+                </div>
+                <div class="card-tools">
+                  
+                  <button class="help-toggle" type="button" aria-expanded="false">怎麼看</button>
+                </div>
+              </header>
+              <div class="help-body" hidden>
+                每一格是某年某月的月報酬（當月最後收盤 ÷ 上月最後收盤 − 1），紅色 = 上漲、綠色 = 下跌，最上方為各月份歷年平均。季節性只是歷史統計，不代表今年會重演。
+              </div>
+              <div class="card-body card-body-stack">
+                <div id="chart-b2-season" class="chart-box b2-chart b2-chart-tall"></div>
+                <div id="b2-season-foot" class="card-footer-metrics tabular b2-foot">—</div>
+              </div>
+            </article>
+
+          </div>
+          <p class="b2-rule-note">依規則計算，僅供參考，不構成任何投資建議｜資料來源：TWSE／TPEx／FinMind 公開資料，缺值以「—」表示</p>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
         </section>
 
         <!-- ========== VIEW E: 下批功能預告 (Coming Soon) ========== -->
@@ -931,6 +1680,7 @@
               <button id="coming-soon-back-btn" class="btn btn-primary" type="button">返回總覽</button>
             </div>
           </article>
+          <div class="view-disclaimer" role="note">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
         </section>
       </main>
 
@@ -939,7 +1689,7 @@
         <div class="footer-top">
           <div class="footer-brand">
             <strong>林會長的 AI 教室・台股儀表板</strong>
-            <span class="footer-meta">公開資料整理（TWSE / TPEx / FinMind）｜分數與情境皆依規則計算，僅供研究學習參考</span>
+            <span class="footer-meta">公開資料整理（TWSE / TPEx / FinMind）｜分數與情境皆為AI依規則計算，僅供研究學習參考</span>
           </div>
 
           <div class="footer-cta-group">
@@ -959,9 +1709,8 @@
           </div>
         </div>
 
-        <div class="footer-disclaimer">
-          免責聲明：本儀表板之圖表、分數、篩選結果與歷史回測皆依公開歷史日資料（TWSE / TPEx / FinMind）按既定規則自動計算整理，並非即時報價，亦不構成任何買進、賣出或投資建議，更不保證任何獲利。投資均有風險，交易前請依官方公告與實際成交資訊審慎評估並自負盈虧。缺值欄位均以「—」標示。
-        </div>
+        <div class="footer-disclaimer">本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。</div>
+        <div class="footer-data-note">圖表、分數、篩選結果與歷史回測皆依公開歷史日資料（TWSE / TPEx / FinMind）按既定規則自動計算整理，並非即時報價，亦不保證任何獲利；交易前請依官方公告與實際成交資訊審慎評估。缺值欄位均以「—」標示。</div>
       </footer>
     </div>
   </div>
@@ -1006,5 +1755,6 @@
 
   <script src="./vendor/echarts.min.js"></script>
   <script src="./app.js"></script>
+  <script src="./batch2.js"></script>
 </body>
 </html>

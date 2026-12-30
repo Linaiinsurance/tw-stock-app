@@ -2,7 +2,7 @@
  * 純 vanilla JS，使用全域 echarts（./vendor/echarts.min.js）。
  * 資料：./data.json（精選個股完整資料）＋ ./all_stocks.json（全市場快照）
  *       其他個股由 FinMind 免費 API 即時載入（記憶體＋localStorage 快取），失敗一律顯示 —。
- * 全站紅漲綠跌；只用規則型描述，不提供任何買賣建議。
+ * 全站紅漲綠跌；只用規則型描述，不構成任何投資建議。
  */
 (function () {
   'use strict';
@@ -58,6 +58,8 @@
     bt: null,
     loadToken: 0
   };
+  var CUSTOM = {};          // Batch 2 以後透過 TWApp.registerView 註冊的視圖
+  var CHART_LABELS = {};    // 自訂圖表匯出標題
 
   /* ================================================================
    * 1. 小工具
@@ -187,6 +189,10 @@
     if (!S.data && !S.all) return;
     if (S.view === 'overview' && S.series) renderOverviewCharts();
     if (S.view === 'backtest' && S.bt) renderBacktestChart(S.bt);
+    var cv = CUSTOM[S.view];
+    if (cv) {
+      try { if (cv.onTheme) cv.onTheme(); else if (cv.render) cv.render(); } catch (e) { /* 單一視圖失敗不影響其他 */ }
+    }
     resizeCharts();
   }
 
@@ -540,7 +546,15 @@
     return { axes: axes, total: total, risk: risk, riskIdx: riskIdx, annVol: annVol, ann60: ann60, dd: dd, bias: bias, volr: volr };
   }
   function scoreLabel(s) {
-    return s >= 65 ? '規則偏多' : s >= 55 ? '規則中性偏多' : s >= 45 ? '規則中性' : s >= 35 ? '規則中性偏空' : '規則偏空';
+    return s >= 65 ? 'AI多方訊號🔥' : s >= 55 ? '強勢升溫' : s >= 45 ? 'AI中性・盤整觀察' : s >= 35 ? '轉弱降溫' : 'AI空方警示❄️';
+  }
+  function heatStars(s) {
+    var n = isNum(s) ? clamp(Math.round(s / 20), 0, 5) : 0;
+    return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+  }
+  function heatBadge(s) {
+    var n = isNum(s) ? clamp(Math.round(s / 20), 0, 5) : 0;
+    return '<span class="ai-heat heat-' + n + '" title="AI熱度：依規則分數換算的星等，僅供參考">AI熱度 ' + heatStars(s) + '</span>';
   }
   function riskLabel(s) { return s >= 60 ? '偏高' : s >= 35 ? '中等' : '偏低'; }
 
@@ -658,6 +672,8 @@
       renderKPIs(series);
       setText('overview-oneliner', oneliner(series));
       renderOverviewCharts();
+      var cv = CUSTOM[S.view];
+      if (cv && cv.render) { try { cv.render(); } catch (e) { /* 單一視圖失敗不影響其他 */ } }
     });
   }
 
@@ -725,7 +741,7 @@
     }), true);
   }
 
-  /* --- 02 AI 決策核心（規則摘要） --- */
+  /* --- 02 AI分析・決策參考（規則摘要） --- */
   function renderDecision(series) {
     var el = $('card-decision-core');
     if (!el) return;
@@ -735,7 +751,7 @@
     var label = scoreLabel(sc.total);
     var pos = function (v) { return isNum(v) ? (k.close >= v ? '之上' : '之下') : DASH; };
     var rows = [
-      ['規則判讀', '<b class="dc-label">' + label + '</b>（綜合 ' + fmt(sc.total, 0) + ' 分）'],
+      ['AI評估', '<b class="dc-label">' + label + '</b>（綜合 ' + fmt(sc.total, 0) + ' 分）'],
       ['均線位置', '收盤在 MA20 ' + pos(k.ma20) + '、MA60 ' + pos(k.ma60)],
       ['20日VWAP', fmt(k.vwap20, d) + (isNum(k.vwap20) ? '（收盤' + (k.close >= k.vwap20 ? '高於' : '低於') + '近 20 日平均成本）' : '')],
       ['近20日支撐／壓力', fmt(k.support, d) + ' ／ ' + fmt(k.resist, d)],
@@ -745,11 +761,11 @@
       ['風險指數', fmt(sc.riskIdx, 0) + ' 分（' + riskLabel(sc.riskIdx) + '）']
     ];
     el.innerHTML = '<div class="dc-head ' + (sc.total >= 55 ? 'is-up' : sc.total < 45 ? 'is-down' : 'is-flat') + '">' +
-      '<span class="dc-score">' + fmt(sc.total, 0) + '</span><span class="dc-title">' + label + '</span></div>' +
+      '<span class="dc-score">' + fmt(sc.total, 0) + '</span><span class="dc-title">' + label + '</span>' + heatBadge(sc.total) + '</div>' +
       '<table class="dc-table"><tbody>' + rows.map(function (r) {
         return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>';
       }).join('') + '</tbody></table>' +
-      '<p class="dc-note">依規則計算，僅供參考，不構成任何買賣建議。</p>';
+      '<p class="dc-note">AI分析・依規則計算，僅供參考，不構成任何投資建議。</p>';
   }
 
   /* --- 03 多維度判讀 --- */
@@ -1054,7 +1070,7 @@
         '<div class="sr-val">' + (v == null ? DASH : v) + '<small>（' + m.txt + '）</small></div></div>';
     }).join('');
     setHTML('short-risk-footer', '短線風險綜合 <b>' + fmt(avg, 0) + '</b> 分（' + riskLabel(avg) + '）。' +
-      '分數越高代表短線波動越大、越需留意；依規則計算，僅供參考，不構成買賣建議。');
+      '分數越高代表短線波動越大、越需留意；依規則計算，僅供參考，不構成任何投資建議。');
   }
 
   /* ================================================================
@@ -1147,7 +1163,7 @@
       if (i === bars.length - 1) break;
       if (sh === 0 && sig.entry[i]) pending = 'buy';
       else if (sh > 0) {
-        if (stopPct > 0 && b.close <= entryPx * (1 - stopPct / 100)) pending = '停損';
+        if (stopPct > 0 && b.close <= entryPx * (1 - stopPct / 100)) pending = '風險警戒線';
         else if (sig.exit[i]) pending = '規則出場';
       }
     }
@@ -1155,7 +1171,7 @@
     // 期末持股以收盤扣費估算淨值
     var lastC = bars[bars.length - 1].close;
     var finalNet = cash + (sh > 0 ? lastC * sh * (1 - feeR - taxR) : 0);
-    // 買進持有
+    // 長期持有
     var b0 = bars[start], bpx = isNum(b0.open) && b0.open > 0 ? b0.open : b0.close;
     var bq = Math.floor(CAPITAL / (bpx * (1 + feeR))), bcash = CAPITAL - bq * bpx * (1 + feeR);
     var bh = [];
@@ -1225,7 +1241,7 @@
     var ddb = ddSeries(r.bh).map(function (v) { return +v.toFixed(2); });
     c.setOption(merge(baseOpt(p), {
       legend: { top: 0, textStyle: { color: p.sub, fontSize: 11 },
-        data: [STRATEGIES[r.strategy], '買進持有', '模擬進場', '模擬出場', '策略回撤', '持有回撤'] },
+        data: [STRATEGIES[r.strategy], '長期持有', '模擬進場', '模擬出場', '策略回撤', '持有回撤'] },
       tooltip: merge(baseOpt(p).tooltip, { trigger: 'axis', valueFormatter: function (v) { return isNum(v) ? v.toFixed(2) + '%' : DASH; } }),
       axisPointer: { link: [{ xAxisIndex: 'all' }] },
       grid: [{ left: 54, right: 16, top: 36, height: '52%' }, { left: 54, right: 16, top: '72%', height: '18%' }],
@@ -1238,7 +1254,7 @@
       dataZoom: [{ type: 'inside', xAxisIndex: [0, 1] }],
       series: [
         { name: STRATEGIES[r.strategy], type: 'line', data: eqP, symbol: 'none', lineStyle: { color: p.primary, width: 2 }, itemStyle: { color: p.primary } },
-        { name: '買進持有', type: 'line', data: bhP, symbol: 'none', lineStyle: { color: p.sub, width: 1.4, type: 'dashed' }, itemStyle: { color: p.sub } },
+        { name: '長期持有', type: 'line', data: bhP, symbol: 'none', lineStyle: { color: p.sub, width: 1.4, type: 'dashed' }, itemStyle: { color: p.sub } },
         { name: '模擬進場', type: 'scatter', data: buys, symbol: 'triangle', symbolSize: 11, itemStyle: { color: p.up }, z: 5 },
         { name: '模擬出場', type: 'scatter', data: sells, symbol: 'triangle', symbolRotate: 180, symbolSize: 11, itemStyle: { color: p.down }, z: 5 },
         { name: '策略回撤', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: dd, symbol: 'none',
@@ -1256,7 +1272,7 @@
       ['年化報酬率', pct(a.cagr), pct(b.cagr)],
       ['最大回撤', plain(a.mdd, 2, '%'), plain(b.mdd, 2, '%')],
       ['夏普值（年化）', plain(a.sharpe, 2), plain(b.sharpe, 2)],
-      ['交易次數', a.trades + ' 次', '1 次（期初買進）'],
+      ['交易次數', a.trades + ' 次', '1 次（期初建立部位）'],
       ['勝率', plain(a.win, 1, '%'), DASH],
       ['平均獲利／虧損', (isNum(a.avgWin) ? fmtPct(a.avgWin) : DASH) + ' ／ ' + (isNum(a.avgLoss) ? fmtPct(a.avgLoss) : DASH), DASH],
       ['獲利因子', plain(a.pf, 2), DASH],
@@ -1287,9 +1303,9 @@
       '<b>' + esc(r.ticker + ' ' + stockName(r.ticker)) + '</b>｜' + STRATEGIES[r.strategy] + '｜' + r.start + ' ～ ' + r.end +
       '（' + r.dates.length + ' 個交易日' + (short ? '，可取得資料少於所選區間' : '') + '）<br>' +
       '假設：本金 100 萬、收盤出訊號、隔日開盤成交；手續費 0.1425%×' + prm.discount + ' 折（買賣皆收）、' +
-      '證交稅 ' + (isEtfCode(r.ticker) ? '0.1%（ETF）' : '0.3%') + '（賣出）' +
-      (prm.stop > 0 ? '；停損 ' + prm.stop + '%' : '；未設停損') + '。<br>' +
-      '歷史回測依規則計算，僅供學習參考，不代表未來績效，亦非任何買賣建議。');
+      '證交稅 ' + (isEtfCode(r.ticker) ? '0.1%（ETF）' : '0.3%') + '（出場時收取）' +
+      (prm.stop > 0 ? '；風險警戒線 ' + prm.stop + '%' : '；未設風險警戒線') + '。<br>' +
+      '歷史回測依規則計算，僅供學習參考，不代表未來績效，亦不構成任何投資建議。');
   }
   function doCompare() {
     var prm = btParams(), t = S.ticker, panel = $('bt-compare-panel');
@@ -1313,9 +1329,9 @@
         rows.map(function (x) {
           return x.r ? tr(STRATEGIES[x.k], x.r.stats, best && best.k === x.k ? 'is-best' : '')
             : '<tr><th scope="row">' + STRATEGIES[x.k] + '</th><td colspan="6">—</td></tr>';
-        }).join('') + tr('買進持有（對照）', merge(bh.bhStats, { trades: 1, win: null }), 'is-bh') +
+        }).join('') + tr('長期持有（對照）', merge(bh.bhStats, { trades: 1, win: null }), 'is-bh') +
         '</tbody></table></div><p class="muted">區間 ' + bh.start + ' ～ ' + bh.end +
-        '；同一組手續費／停損設定。過去回測表現不代表未來，僅供學習比較。</p>';
+        '；同一組手續費／風險警戒線設定。過去回測表現不代表未來，僅供學習比較。</p>';
     });
   }
 
@@ -1450,9 +1466,9 @@
       card('預估年領現金股利', isNum(annual) ? fmtInt(annual) + ' 元' : DASH, '近 12 個月每股 ' + (isNum(d.div12) ? fmt(d.div12, 4) : DASH) + ' 元') +
       card('平均每月現金流', isNum(annual) ? fmtInt(annual / 12) + ' 元' : DASH, d.freq ? '配息頻率：' + d.freq : '配息頻率：—') +
       card('近 12 個月殖利率', isNum(d.yld) ? fmt(d.yld, 2) + '%' : DASH, '以收盤 ' + fmt(d.price, priceDigits(d.price)) + ' 元計') +
-      card('預估買進成本', isNum(cost) ? fmtInt(cost + fee) + ' 元' : DASH, isNum(fee) ? '含手續費約 ' + fmtInt(fee) + ' 元（未折扣）' : '') +
+      card('預估持有成本', isNum(cost) ? fmtInt(cost + fee) + ' 元' : DASH, isNum(fee) ? '含手續費約 ' + fmtInt(fee) + ' 元（未折扣）' : '') +
       '</div><p class="div-note">依近 12 個月實際已發放現金股利試算，未來配息金額與頻率不保證相同；' +
-      '未計入二代健保補充保費與所得稅。僅供參考，非任何投資建議。</p>';
+      '未計入二代健保補充保費與所得稅。僅供參考，不構成任何投資建議。</p>';
   }
   function renderDivCalendar() {
     var tb = $('div-calendar-tbody');
@@ -1627,7 +1643,8 @@
   function showView(view, phaseKey) {
     var panels = qsa('section.view-panel[data-view]');
     var target = view;
-    if (!panels.some(function (p) { return p.getAttribute('data-view') === view; })) target = 'coming-soon';
+    if (CUSTOM[view] || CUSTOM[phaseKey]) { target = CUSTOM[view] ? view : phaseKey; view = target; phaseKey = null; }
+    if (!panels.some(function (p) { return p.getAttribute('data-view') === target; })) target = 'coming-soon';
     if (phaseKey || target === 'coming-soon') {
       var info = COMING[phaseKey || view] || ['即將推出', '此功能將於後續批次上線，敬請期待。'];
       setText('coming-soon-title', info[0] + '（即將推出）');
@@ -1653,6 +1670,7 @@
       else if (target === 'backtest') { if (!S.bt || S.bt.ticker !== S.ticker) doBacktest(); else renderBacktestChart(S.bt); }
       else if (target === 'screener') { if (!S.scrRows.length) runScreener(); }
       else if (target === 'dividend') { calcDividend(); renderDivCalendar(); }
+      else if (CUSTOM[target] && CUSTOM[target].render) { try { CUSTOM[target].render(); } catch (e) { /* 單一視圖失敗不影響其他 */ } }
       resizeCharts();
     });
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
@@ -1677,7 +1695,7 @@
     qsa('button.nav-item[data-view]').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-view');
-        if (b.hasAttribute('data-phase')) showView('coming-soon', v); else showView(v);
+        if (b.hasAttribute('data-phase') && !CUSTOM[v]) showView('coming-soon', v); else showView(v);
       });
     });
     qsa('button.mobile-tab[data-view]').forEach(function (b) {
@@ -1774,10 +1792,11 @@
       'chart-risk-radar': '05 風險雷達圖', 'chart-scenario-path': '06 歷史波動情境路徑（規則情境，非預測）',
       'chart-price-structure': '07 成交價格結構分布圖', 'chart-inst-flow': '08 法人行為計量',
       'chart-backtest-equity': '策略回測：淨值與回撤'
-    }[id] || id;
+    }[id] || CHART_LABELS[id] || id;
   }
   function exportCSV() {
     if (S.view === 'screener') { exportScreenerCSV(); return; }
+    if (CUSTOM[S.view] && CUSTOM[S.view].csv) { try { if (CUSTOM[S.view].csv() !== false) return; } catch (e) { /* 改匯出日K */ } }
     if (S.view === 'backtest' && S.bt) {
       downloadCSV('策略回測_' + S.bt.ticker + '_' + S.bt.strategy + '.csv',
         ['序', '進場日', '進場價', '出場日', '出場價', '股數', '報酬率%', '損益(元)', '出場原因'],
@@ -1895,9 +1914,39 @@
       });
     }
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(resizeCharts, 120); });
+    window.addEventListener('resize', function () {
+      clearTimeout(rt);
+      rt = setTimeout(function () {
+        resizeCharts();
+        var cv = CUSTOM[S.view];
+        if (cv && cv.onResize) { try { cv.onResize(); } catch (e) { /* ignore */ } }
+      }, 120);
+    });
     window.addEventListener('beforeprint', resizeCharts);
   }
+
+  /* ================================================================
+   * 16. 對外橋接（Batch 2 以後的模組透過 window.TWApp 使用）
+   * ================================================================ */
+  function registerView(name, def) {
+    if (!name || !def) return;
+    CUSTOM[name] = def;
+    if (def.labels) Object.keys(def.labels).forEach(function (k) { CHART_LABELS[k] = def.labels[k]; });
+    var b = document.querySelector('.nav-item[data-view="' + name + '"]');
+    if (b) { b.classList.remove('is-upcoming'); b.removeAttribute('data-phase'); }
+    if (S.view === name && def.render) { try { def.render(); } catch (e) { /* ignore */ } }
+  }
+  window.TWApp = {
+    S: S, $: $, qsa: qsa, isNum: isNum, DASH: DASH, esc: esc, fmt: fmt, fmtPct: fmtPct, fmtInt: fmtInt,
+    fmtSigned: fmtSigned, dirClass: dirClass, priceDigits: priceDigits, clamp: clamp, stockName: stockName,
+    refDate: refDate, addDays: addDays, currentTheme: currentTheme, pal: palette, mkChart: chart,
+    noData: noData, baseOpt: baseOpt, axisStyle: axisStyle, merge: merge, resizeCharts: resizeCharts,
+    fmFetch: finmind, fmPrice: fmPrice, fmInst: fmInst, loadSeries: loadSeries, localStock: localStock,
+    barsFromLocal: barsFromLocal, isEtfCode: isEtfCode, sma: sma, rsi: rsi, stdev: stdev,
+    searchStocks: searchStocks, loadTicker: selectTicker, switchView: showView, toast: toast,
+    lsGet: lsGet, lsSet: lsSet, downloadCSV: downloadCSV, registerView: registerView,
+    setChartLabel: function (id, label) { CHART_LABELS[id] = label; }
+  };
 
   function init() {
     applyTheme(lsGet(LS.theme, document.documentElement.getAttribute('data-theme') || 'indigo'), false);
@@ -1935,4 +1984,32 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+
+/* ===== 合規：首次造訪提示＋各視圖 AI 免責條（林會長指示） ===== */
+(function () {
+  'use strict';
+  var KEY = 'tw3:noticeDismissed';
+  var DISC = '本內容為AI分析與AI評估，僅供參考，不構成任何投資建議。投資有賺有賠，請審慎評估、謹慎小心。';
+  function run() {
+    var n = document.getElementById('first-visit-notice');
+    var seen = false;
+    try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { /* 無痕模式 */ }
+    if (n && !seen) {
+      n.hidden = false;
+      var b = document.getElementById('first-visit-dismiss');
+      if (b) b.addEventListener('click', function () {
+        n.hidden = true;
+        try { localStorage.setItem(KEY, '1'); } catch (e) { /* 忽略 */ }
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('section.view-panel'), function (v) {
+      if (v.querySelector('.view-disclaimer')) return;
+      var d = document.createElement('div');
+      d.className = 'view-disclaimer'; d.setAttribute('role', 'note'); d.textContent = DISC;
+      v.appendChild(d);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
 })();
