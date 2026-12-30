@@ -288,13 +288,13 @@
         .forEach(function (x) { localStorage.removeItem(x.k); });
     } catch (e) { /* ignore */ }
   }
-  function finmind(ds, t, start, compact) {
+  function finmind(ds, t, start, compact, ttl) {
     var key = fmCacheKey(ds, t, start);
-    var now = Date.now();
+    var now = Date.now(), TTL = isNum(ttl) && ttl > 0 ? ttl : FM_TTL;
     var m = S.mem[key];
-    if (m && now - m.ts < FM_TTL) return Promise.resolve(m.rows);
+    if (m && now - m.ts < TTL) return Promise.resolve(m.rows);
     var c = lsGet(key, null);
-    if (c && c.rows && now - c.ts < FM_TTL) { S.mem[key] = c; return Promise.resolve(c.rows); }
+    if (c && c.rows && now - c.ts < TTL) { S.mem[key] = c; return Promise.resolve(c.rows); }
     var url = FINMIND + '?dataset=' + encodeURIComponent(ds) + '&data_id=' + encodeURIComponent(t) +
       '&start_date=' + encodeURIComponent(start);
     return fetch(url).then(function (r) {
@@ -1945,6 +1945,8 @@
     barsFromLocal: barsFromLocal, isEtfCode: isEtfCode, sma: sma, rsi: rsi, stdev: stdev,
     searchStocks: searchStocks, loadTicker: selectTicker, switchView: showView, toast: toast,
     lsGet: lsGet, lsSet: lsSet, downloadCSV: downloadCSV, registerView: registerView,
+    download: download, scores: scores, scoreLabel: scoreLabel, heatStars: heatStars, heatBadge: heatBadge,
+    getWatch: getWatch, chartLabel: chartLabel, enrich: enrich,
     setChartLabel: function (id, label) { CHART_LABELS[id] = label; }
   };
 
